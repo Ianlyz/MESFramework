@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Text.Json;
@@ -102,7 +103,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         "采集设置", "系统设置", "视觉设置"
     };
 
-    // ??????????????????
     private static readonly HashSet<string> NonExtensibleTabs = new()
     {
         "基本设置", "系统设置"
@@ -123,7 +123,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             groupedProps[attr.Group].Add(prop);
         }
 
-        // ?????? ConfigSectionBase ????????????? tab?
+        // ?? ConfigSectionBase ????????? tab?
         var sectionMap = new Dictionary<string, ConfigSectionBase>();
         foreach (var section in _configSections)
         {
@@ -142,30 +142,55 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 {
                     var attr = prop.GetCustomAttribute<ConfigItemAttribute>()!;
                     var value = prop.GetValue(_config);
-                    var item = CreateConfigItem(attr, prop, value);
+                    var item = CreateConfigItem(attr.DisplayName, prop.PropertyType, value,
+                        attr.Permission, attr.IsSystemParameter, attr.Description, attr.ControlType,
+                        onChanged: v => WriteToSystemConfig(prop, v));
                     tab.Items.Add(item);
                 }
             }
 
-            // 2) ?? ConfigSectionBase ???????? tab?
+            // 2) ??????????
             if (sectionMap.TryGetValue(tabName, out var section))
             {
-                foreach (var sectionItem in section.GetItems())
+                foreach (var si in section.GetItems().OrderBy(si => si.Order))
                 {
-                    tab.Items.Add(new ConfigItemViewModel(
-                        sectionItem.DisplayName, sectionItem.Key, typeof(string),
-                        sectionItem.Value, ConfigPermission.Engineer, false, sectionItem.Description));
+                    var instance = section;
+                    var item = CreateConfigItem(si.DisplayName, si.ValueType, si.StringValue,
+                        si.Permission, si.IsSystemParameter, si.Description, si.ControlType,
+                        onChanged: v =>
+                        {
+                            instance.SetPropertyValue(si.Key, v);
+                            si.StringValue = v?.ToString() ?? "";
+                            si.OriginalValue = instance.GetType().GetProperty(si.Key)?.GetValue(instance);
+                        });
+                    // Enum types get ComboBox items from enum values
+                    if (si.ValueType.IsEnum)
+                    {
+                        foreach (var enumVal in Enum.GetValues(si.ValueType))
+                            item.ComboBoxItems.Add(new ComboBoxOption(enumVal.ToString()!, enumVal.ToString()!));
+                        item.SelectedComboBoxKey = si.StringValue;
+                        item.PropertyChanged += (s, e) =>
+                        {
+                            if (e.PropertyName == nameof(ConfigItemViewModel.SelectedComboBoxKey))
+                            {
+                                item.Value = item.SelectedComboBoxKey;
+                                instance.SetPropertyValue(si.Key, item.SelectedComboBoxKey);
+                            }
+                        };
+                    }
+                    tab.Items.Add(item);
                 }
             }
 
-            // 3) CustomSettings ???????
+            // 3) CustomSettings
             if (_config.CustomSettings.TryGetValue(tabName, out var customDict))
             {
                 foreach (var kvp in customDict)
                 {
-                    tab.Items.Add(new ConfigItemViewModel(
-                        kvp.Key, kvp.Key, typeof(string),
-                        kvp.Value, ConfigPermission.Engineer, false, ""));
+                    var item = CreateConfigItem(kvp.Key, typeof(string), kvp.Value,
+                        ConfigPermission.Engineer, false, "", ConfigControlType.Auto,
+                        onChanged: null);
+                    tab.Items.Add(item);
                 }
             }
 
@@ -175,30 +200,32 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         RefreshEditability();
     }
 
-    private ConfigItemViewModel CreateConfigItem(ConfigItemAttribute attr, PropertyInfo prop, object? value)
+    private ConfigItemViewModel CreateConfigItem(
+        string displayName, Type valueType, object? value,
+        ConfigPermission permission, bool isSystemParameter, string description,
+        ConfigControlType controlType, Action<object?>? onChanged)
     {
-        var item = new ConfigItemViewModel(
-            attr.DisplayName, prop.Name, prop.PropertyType, value,
-            attr.Permission, attr.IsSystemParameter, attr.Description, attr.ControlType);
+        var item = new ConfigItemViewModel(displayName, valueType, value?.ToString() ?? "",
+            permission, isSystemParameter, description, controlType);
 
-        item.ValueChanged += (s, e) =>
+        if (onChanged != null)
         {
-            try
+            item.ValueChanged += (s, e) =>
             {
-                var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
-                if (targetType == typeof(bool) && item.Value is bool bVal)
-                    prop.SetValue(_config, bVal);
-                else if (targetType == typeof(int) && int.TryParse(item.Value?.ToString(), out var iVal))
-                    prop.SetValue(_config, iVal);
-                else if (targetType == typeof(double) && double.TryParse(item.Value?.ToString(), out var dVal))
-                    prop.SetValue(_config, dVal);
-                else if (item.Value != null)
-                    prop.SetValue(_config, Convert.ChangeType(item.Value, targetType));
-            }
-            catch { }
-        };
+                try
+                {
+                    var targetType = Nullable.GetUnderlyingType(valueType) ?? valueType;
+                    object? converted = ConvertValue(item.Value?.ToString(), targetType);
+                    onChanged(converted);
+                }
+                catch { }
+            };
+        }
 
-        if (attr.ControlType == ConfigControlType.ComboBox)
+        // Enum ? ComboBox (handled in caller)
+
+        // ComboBox for SystemConfig (navigation)
+        if (controlType == ConfigControlType.ComboBox)
         {
             foreach (var nav in _navService.Items)
                 item.ComboBoxItems.Add(new ComboBoxOption(nav.ViewName, nav.DisplayName));
@@ -210,7 +237,8 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             };
         }
 
-        if (attr.ControlType == ConfigControlType.NavigationOrder)
+        // NavigationOrder
+        if (controlType == ConfigControlType.NavigationOrder)
         {
             item.OpenOrderCommand = new DelegateCommand(() =>
             {
@@ -220,13 +248,50 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 dialog.OrderChanged += (newOrder) =>
                 {
                     item.Value = newOrder;
-                    prop.SetValue(_config, newOrder);
+                    onChanged?.Invoke(newOrder);
                 };
                 dialog.ShowDialog();
             });
         }
 
         return item;
+    }
+
+    private static object? ConvertValue(string? text, Type targetType)
+    {
+        if (string.IsNullOrEmpty(text)) return targetType.IsValueType ? Activator.CreateInstance(targetType) : null;
+        if (targetType.IsEnum) return Enum.Parse(targetType, text);
+        if (targetType == typeof(string)) return text;
+        if (targetType == typeof(bool)) return bool.TryParse(text, out var b) && b;
+        if (targetType == typeof(int)) return int.TryParse(text, out var i) ? i : 0;
+        if (targetType == typeof(double)) return double.TryParse(text, out var d) ? d : 0.0;
+        if (targetType == typeof(float)) return float.TryParse(text, out var f) ? f : 0f;
+        if (typeof(IList).IsAssignableFrom(targetType) || (targetType.IsGenericType && targetType.GetGenericTypeDefinition() == typeof(List<>)))
+        {
+            var elemType = targetType.IsGenericType ? targetType.GenericTypeArguments[0] : typeof(object);
+            var listType = typeof(List<>).MakeGenericType(elemType);
+            return JsonSerializer.Deserialize(text, listType);
+        }
+        if (targetType.IsClass && targetType != typeof(string))
+            return JsonSerializer.Deserialize(text, targetType);
+        return Convert.ChangeType(text, targetType);
+    }
+
+    private void WriteToSystemConfig(PropertyInfo prop, object? value)
+    {
+        try
+        {
+            var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+            if (targetType == typeof(bool) && value is bool bVal)
+                prop.SetValue(_config, bVal);
+            else if (targetType == typeof(int) && int.TryParse(value?.ToString(), out var iVal))
+                prop.SetValue(_config, iVal);
+            else if (targetType == typeof(double) && double.TryParse(value?.ToString(), out var dVal))
+                prop.SetValue(_config, dVal);
+            else if (value != null)
+                prop.SetValue(_config, Convert.ChangeType(value, targetType));
+        }
+        catch { }
     }
 
     private void RefreshEditability()
@@ -306,19 +371,27 @@ public class ConfigItemViewModel : BindableBase
     private readonly bool _isSystemParameter;
 
     public string DisplayName { get; }
-    public string PropertyName { get; }
     public Type ValueType { get; }
     public string Description { get; }
     public ConfigControlType ControlType { get; }
 
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
 
-    public bool IsStringType => ControlType == ConfigControlType.Auto && ValueType == typeof(string);
-    public bool IsNumericType => ControlType == ConfigControlType.Auto &&
+    // Auto-detect control type from ValueType
+    public bool IsStringType => ControlType == ConfigControlType.Auto && !ValueType.IsEnum && ValueType == typeof(string);
+    public bool IsNumericType => ControlType == ConfigControlType.Auto && !ValueType.IsEnum &&
         (ValueType == typeof(int) || ValueType == typeof(double) || ValueType == typeof(float));
-    public bool IsBoolType => ControlType == ConfigControlType.Auto && ValueType == typeof(bool);
+    public bool IsBoolType => ControlType == ConfigControlType.Auto && !ValueType.IsEnum && ValueType == typeof(bool);
+    public bool IsEnumType => ValueType.IsEnum;
+    public bool IsListType => !ValueType.IsEnum && !ValueType.IsPrimitive && ValueType != typeof(string) &&
+        (typeof(System.Collections.IList).IsAssignableFrom(ValueType) ||
+         (ValueType.IsGenericType && ValueType.GetGenericTypeDefinition() == typeof(List<>)));
+    public bool IsComplexType => !ValueType.IsEnum && !ValueType.IsPrimitive && ValueType != typeof(string) &&
+        ValueType.IsClass && !typeof(System.Collections.IList).IsAssignableFrom(ValueType) &&
+        !(ValueType.IsGenericType && ValueType.GetGenericTypeDefinition() == typeof(List<>));
     public bool IsComboBoxType => ControlType == ConfigControlType.ComboBox;
     public bool IsNavigationOrderType => ControlType == ConfigControlType.NavigationOrder;
+    public bool IsJsonType => IsListType || IsComplexType;
 
     public ObservableCollection<ComboBoxOption> ComboBoxItems { get; } = new();
 
@@ -348,7 +421,7 @@ public class ConfigItemViewModel : BindableBase
 
     public string StringValue
     {
-        get => _value?.ToString() ?? "0";
+        get => _value?.ToString() ?? "";
         set { SetProperty(ref _value, value); RaisePropertyChanged(nameof(Value)); ValueChanged?.Invoke(this, EventArgs.Empty); }
     }
 
@@ -374,12 +447,11 @@ public class ConfigItemViewModel : BindableBase
 
     public event EventHandler? ValueChanged;
 
-    public ConfigItemViewModel(string displayName, string propertyName, Type valueType, object? value,
+    public ConfigItemViewModel(string displayName, Type valueType, object? value,
         ConfigPermission permission, bool isSystemParameter, string description,
         ConfigControlType controlType = ConfigControlType.Auto)
     {
         DisplayName = displayName;
-        PropertyName = propertyName;
         ValueType = valueType;
         Value = value;
         _permission = permission;

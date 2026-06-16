@@ -72,7 +72,6 @@
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="150" />
                                                         <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
 
                                                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
@@ -84,27 +83,46 @@
                                                     </StackPanel>
 
                                                     <Grid Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                                                        <!-- String -->
                                                         <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
                                                                  IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
                                                                  Visibility="{Binding IsStringType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                  Height="26" FontSize="12"
                                                                  Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
                                                                  BorderBrush="{StaticResource BorderBrush}" />
+                                                        <!-- Numeric -->
                                                         <TextBox Text="{Binding StringValue, UpdateSourceTrigger=PropertyChanged}"
                                                                  IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
                                                                  Visibility="{Binding IsNumericType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                  Height="26" FontSize="12"
                                                                  Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
                                                                  BorderBrush="{StaticResource BorderBrush}" />
+                                                        <!-- Bool -->
                                                         <CheckBox IsChecked="{Binding BoolValue}" IsEnabled="{Binding IsEditable}"
                                                                   Visibility="{Binding IsBoolType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                                                        <!-- Enum -->
+                                                        <ComboBox ItemsSource="{Binding ComboBoxItems}"
+                                                                  SelectedValue="{Binding SelectedComboBoxKey}"
+                                                                  SelectedValuePath="Key" DisplayMemberPath="Display"
+                                                                  IsEnabled="{Binding IsEditable}"
+                                                                  Visibility="{Binding IsEnumType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
+                                                                  Height="26" FontSize="12" />
+                                                        <!-- ComboBox (SystemConfig nav) -->
                                                         <ComboBox ItemsSource="{Binding ComboBoxItems}"
                                                                   SelectedValue="{Binding SelectedComboBoxKey}"
                                                                   SelectedValuePath="Key" DisplayMemberPath="Display"
                                                                   IsEnabled="{Binding IsEditable}"
                                                                   Visibility="{Binding IsComboBoxType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                   Height="26" FontSize="12" />
+                                                        <!-- JSON (List / Complex) -->
+                                                        <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                                 IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
+                                                                 Visibility="{Binding IsJsonType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
+                                                                 Height="26" FontSize="12" FontFamily="Consolas"
+                                                                 Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+                                                                 BorderBrush="{StaticResource BorderBrush}" />
+                                                        <!-- Nav order -->
                                                         <Button Content="⚙ 调节排序"
                                                                 Command="{Binding OpenOrderCommand}"
                                                                 IsEnabled="{Binding IsEditable}"
