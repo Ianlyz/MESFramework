@@ -59,6 +59,14 @@ public abstract class ConfigSectionBase
         try
         {
             var targetType = Nullable.GetUnderlyingType(prop.PropertyType) ?? prop.PropertyType;
+
+            // If value is already the correct type, set directly
+            if (value != null && targetType.IsAssignableFrom(value.GetType()))
+            {
+                prop.SetValue(this, value);
+                return;
+            }
+
             if (value == null || value is string s && string.IsNullOrEmpty(s))
             {
                 prop.SetValue(this, targetType.IsValueType ? Activator.CreateInstance(targetType) : null);
@@ -79,7 +87,7 @@ public abstract class ConfigSectionBase
 
             if (typeof(IList).IsAssignableFrom(targetType) || (targetType.IsGenericType && targetType.GetGenericTypeDefinition() == typeof(List<>)))
             {
-                var json = value.ToString() ?? "[]";
+                var json = value is string str ? str : JsonSerializer.Serialize(value, JsonOptions);
                 var elementType = targetType.IsGenericType ? targetType.GenericTypeArguments[0] : typeof(object);
                 var listType = typeof(List<>).MakeGenericType(elementType);
                 var deserialized = JsonSerializer.Deserialize(json, listType);
@@ -89,7 +97,7 @@ public abstract class ConfigSectionBase
 
             if (targetType.IsClass && targetType != typeof(string))
             {
-                var json = value.ToString() ?? "{}";
+                var json = value is string str2 ? str2 : JsonSerializer.Serialize(value, JsonOptions);
                 var deserialized = JsonSerializer.Deserialize(json, targetType);
                 prop.SetValue(this, deserialized);
                 return;

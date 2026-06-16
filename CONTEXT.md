@@ -1,10 +1,10 @@
-# MES Framework — 项目上下文
+﻿# MES Framework — 项目上下文
 
 > 最后更新: 2026-06-16 | 构建: ✅ 0 错误 0 警告
 
 ## 项目概述
 
-WPF (.NET 8) 桌面 MES 框架应用。Prism 模块化架构，插件式宿主 + 模块系统。白色科技风主题（锐利深蓝 L 形框架）。
+WPF (.NET 8) 桌面 MES 框架应用。Prism 模块化架构，插件式宿主 + 模块系统。白色科技风主题（锐利深蓝 L 形框架）。CollectionEditorWindow 支持 List/Entity 双模式编辑，嵌套复杂类型，Bool/Enum/List/Complex 属性编辑。
 
 ## 架构
 
@@ -66,6 +66,8 @@ MESFramework/
 ## 最近提交 (2026-06-16)
 
 `
+12b0b3b feat: Permission default=Engineer, fix JSON Chinese encoding, add CollectionEditorWindow for List/Complex types
+6a1f90b docs: update CONTEXT.md — reflect consolidated project structure
 e509fee refactor: consolidate Core/Infrastructure/Shell/Modules into single Plugin project
 a72821c feat: ConfigSectionBase property-driven — auto-reflect [ConfigItem] props, support Enum/List/Complex
 c0790d0 refactor: ConfigSectionBase abstract class — Host Models/ inherit; 基本/系统 non-extensible

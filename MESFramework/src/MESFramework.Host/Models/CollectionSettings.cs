@@ -4,7 +4,7 @@ using MESFramework.Core.Interfaces;
 namespace MESFramework.Host.Models;
 
 /// <summary>
-/// ??????????????
+/// 数据采集设置（可扩展配置节）
 /// </summary>
 public class CollectionSettings : ConfigSectionBase
 {
@@ -35,11 +35,16 @@ public class CollectionSettings : ConfigSectionBase
 public enum CollectionMode { Timed, EventTrigger }
 
 /// <summary>
-/// ????????????
+/// 存储策略
 /// </summary>
 public class StorageConfig
 {
+    [ConfigItem(DisplayName = "本地存储", Order = 1)]
     public string Type { get; set; } = "Local";
+
+    [ConfigItem(DisplayName = "地址", Order = 2)]
     public string Path { get; set; } = @"D:\MESData";
+
+    [ConfigItem(DisplayName = "最大文件大小", Order = 3)]
     public int MaxFileSizeMB { get; set; } = 500;
 }

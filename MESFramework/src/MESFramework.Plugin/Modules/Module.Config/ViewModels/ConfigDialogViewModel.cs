@@ -28,6 +28,8 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private string _configBefore = "";
     private Dictionary<string, string> _propDisplayNames = new();
     private readonly Dictionary<string, ConfigSectionBase> _sectionInstances = new();
+    private readonly Dictionary<string, string> _sectionClones = new();
+    private Dictionary<string, string> _sectionStateBefore = new();
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -86,8 +88,48 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     {
         _original = _configService.GetConfig();
         _config = CloneConfig(_original);
-        _configBefore = JsonSerializer.Serialize(_original);
         BuildDisplayNameMap();
+
+        // Clone sections for cancel-revert + capture state for diff
+        _sectionClones.Clear();
+        _sectionStateBefore.Clear();
+        foreach (var section in _configSections)
+        {
+            var cloneJson = JsonSerializer.Serialize(section, section.GetType(), JsonOptions);
+            _sectionClones[section.SectionName] = cloneJson;
+            _sectionStateBefore[section.SectionName] = cloneJson;
+        }
+
+        // Populate sections from saved CustomSettings data
+        foreach (var section in _configSections)
+        {
+            if (_config.CustomSettings.TryGetValue(section.SectionName, out var dict) &&
+                dict.TryGetValue("_sectionData", out var sectionJson))
+            {
+                try
+                {
+                    var restored = JsonSerializer.Deserialize(sectionJson, section.GetType(), JsonOptions);
+                    if (restored != null)
+                    {
+                        foreach (var prop in section.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                        {
+                            if (prop.CanWrite && prop.Name != "SectionName")
+                                prop.SetValue(section, prop.GetValue(restored));
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
+        // Re-clone after populate for cancel-revert
+        _sectionClones.Clear();
+        foreach (var section in _configSections)
+        {
+            var cloneJson = JsonSerializer.Serialize(section, section.GetType(), JsonOptions);
+            _sectionClones[section.SectionName] = cloneJson;
+        }
+
         BuildTabs();
         SelectedTab = Tabs.FirstOrDefault();
     }
@@ -106,6 +148,16 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             var attr = prop.GetCustomAttribute<ConfigItemAttribute>();
             if (attr != null)
                 _propDisplayNames[prop.Name] = attr.DisplayName;
+        }
+        foreach (var section in _configSections)
+        {
+            foreach (var prop in section.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (prop.Name == "SectionName") continue;
+                var attr = prop.GetCustomAttribute<ConfigItemAttribute>();
+                if (attr != null)
+                    _propDisplayNames[section.SectionName + "." + prop.Name] = attr.DisplayName;
+            }
         }
     }
 
@@ -249,13 +301,14 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         {
             item.OpenOrderCommand = new DelegateCommand(() =>
             {
-                var currentOrder = (value?.ToString() ?? "")
+                var currentOrder = (item.Value?.ToString() ?? "")
                     .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 var dialog = new NavigationOrderDialogViewModel(_navService.Items, currentOrder);
                 dialog.OrderChanged += (newOrder) =>
                 {
                     item.Value = newOrder;
                     onChanged?.Invoke(newOrder);
+                    PersistToService();
                 };
                 dialog.ShowDialog();
             });
@@ -368,6 +421,27 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 item.UpdateEditability(userRole);
     }
 
+    private void PersistToService()
+    {
+        var json = JsonSerializer.Serialize(_config);
+        var saved = JsonSerializer.Deserialize<SystemConfig>(json) ?? new SystemConfig();
+        foreach (var prop in typeof(SystemConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (prop.CanWrite)
+                prop.SetValue(_original, prop.GetValue(saved));
+        }
+        foreach (var section in _configSections)
+        {
+            if (NonExtensibleTabs.Contains(section.SectionName)) continue;
+            var sectionJson = JsonSerializer.Serialize(section, section.GetType(), JsonOptions);
+            if (!_config.CustomSettings.ContainsKey(section.SectionName))
+                _config.CustomSettings[section.SectionName] = new Dictionary<string, string>();
+            _config.CustomSettings[section.SectionName]["_sectionData"] = sectionJson;
+        }
+        _original.CustomSettings = _config.CustomSettings;
+        _configService.SaveConfig(_original);
+    }
+
     private void OnSave()
     {
         var json = JsonSerializer.Serialize(_config);
@@ -379,6 +453,17 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 prop.SetValue(_original, prop.GetValue(saved));
         }
 
+        // Serialize sections into CustomSettings for persistence
+        foreach (var section in _configSections)
+        {
+            if (NonExtensibleTabs.Contains(section.SectionName)) continue;
+            var sectionJson = JsonSerializer.Serialize(section, section.GetType(), JsonOptions);
+            if (!_config.CustomSettings.ContainsKey(section.SectionName))
+                _config.CustomSettings[section.SectionName] = new Dictionary<string, string>();
+            _config.CustomSettings[section.SectionName]["_sectionData"] = sectionJson;
+        }
+        _original.CustomSettings = _config.CustomSettings;
+
         _configService.SaveConfig(_original);
         var changes = DiffConfig(_configBefore, JsonSerializer.Serialize(_original));
         var user = _authService.CurrentUser?.Username ?? "未知";
@@ -388,32 +473,70 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
 
     private void OnClose()
     {
+        // Restore section instances from clones (cancel changes)
+        foreach (var kvp in _sectionClones)
+        {
+            foreach (var section in _configSections)
+            {
+                if (section.SectionName == kvp.Key)
+                {
+                    try
+                    {
+                        var restored = JsonSerializer.Deserialize(kvp.Value, section.GetType(), JsonOptions);
+                        if (restored != null)
+                        {
+                            foreach (var prop in section.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+                            {
+                                if (prop.CanWrite && prop.Name != "SectionName")
+                                    prop.SetValue(section, prop.GetValue(restored));
+                            }
+                        }
+                    }
+                    catch { }
+                    break;
+                }
+            }
+        }
         RequestClose?.Invoke(new DialogResult(ButtonResult.Cancel));
     }
 
-    private string DiffConfig(string before, string after)
+        private string DiffConfig(string before, string after)
     {
-        if (before == after) return "(无变更)";
         try
         {
             var beforeDict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(before);
             var afterDict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(after);
-            if (beforeDict == null || afterDict == null) return "(解析失败)";
+            if (beforeDict == null || afterDict == null) return "无变更";
 
             var changes = new List<string>();
             foreach (var key in afterDict.Keys)
             {
-                var beforeVal = beforeDict.TryGetValue(key, out var b) ? b.ToString() : "(新)";
-                var afterVal = afterDict[key].ToString();
-                if (beforeVal != afterVal)
+                if (key == "CustomSettings") continue;
+                var bVal = beforeDict.TryGetValue(key, out var b) ? FormatJsonValue(b) : "新";
+                var aVal = FormatJsonValue(afterDict[key]);
+                if (bVal != aVal)
                 {
-                    var displayName = _propDisplayNames.TryGetValue(key, out var dn) ? dn : key;
-                    changes.Add($"{displayName}：{beforeVal} -> {afterVal}");
+                    var dn = _propDisplayNames.GetValueOrDefault(key, key);
+                    changes.Add(dn + ": " + bVal + " -> " + aVal);
                 }
             }
-            return changes.Count > 0 ? string.Join("; ", changes) : "(无变更)";
+            return changes.Count > 0 ? string.Join("; ", changes) : "无变更";
         }
-        catch { return "(变更已记录)"; }
+        catch { return "变更已记录"; }
+    }
+
+    private static string FormatJsonValue(JsonElement elem)
+    {
+        return elem.ValueKind switch
+        {
+            JsonValueKind.String => elem.GetString() ?? "",
+            JsonValueKind.True => "true",
+            JsonValueKind.False => "false",
+            JsonValueKind.Null => "空",
+            JsonValueKind.Array => "[...]",
+            JsonValueKind.Object => "{...}",
+            _ => elem.GetRawText()
+        };
     }
 }
 
