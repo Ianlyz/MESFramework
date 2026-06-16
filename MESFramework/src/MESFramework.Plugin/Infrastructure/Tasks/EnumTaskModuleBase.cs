@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Reflection;
 using MESFramework.Core.Enums;
 using MESFramework.Core.Interfaces;
@@ -74,7 +74,7 @@ public abstract class EnumTaskModuleBase<TStepEnum> : ITaskModule
         _isFirstRun = false;
 
         SetState(TaskState.Running);
-        Logger.Info($"[{TaskName}] 任务启动，从步序 [{_stepNames[_stepOrder[currentIndex]]}] 开始");
+        Logger.Info(category: "Task", message: $"[{TaskName}] 任务启动，从步序 [{_stepNames[_stepOrder[currentIndex]]}] 开始");
 
         try
         {
@@ -84,7 +84,7 @@ public abstract class EnumTaskModuleBase<TStepEnum> : ITaskModule
                 CurrentStepIndex = currentIndex;
                 RaiseStateChanged();
 
-                Logger.Info($"[{TaskName}] >> 步序 {currentIndex + 1}/{_stepOrder.Count}: {_stepNames[stepId]}");
+                Logger.Info(category: "Task", message: $"[{TaskName}] >> 步序 {currentIndex + 1}/{_stepOrder.Count}: {_stepNames[stepId]}");
 
                 StepResult result;
                 try
@@ -95,7 +95,7 @@ public abstract class EnumTaskModuleBase<TStepEnum> : ITaskModule
                 {
                     _startIndex = currentIndex;
                     SetState(TaskState.Paused);
-                    Logger.Warn($"[{TaskName}] 任务已暂停（步序 [{_stepNames[stepId]}]）");
+                    Logger.Warn(category: "Task", message: $"[{TaskName}] 任务已暂停（步序 [{_stepNames[stepId]}]）");
                     throw;
                 }
 
@@ -106,11 +106,11 @@ public abstract class EnumTaskModuleBase<TStepEnum> : ITaskModule
                         int target = result.NextStep.Value;
                         if (target < 0 || target >= _stepOrder.Count)
                         {
-                            Logger.Error($"[{TaskName}] 跳转目标 {target} 超出范围 [0..{_stepOrder.Count - 1}]");
+                            Logger.Error(category: "Task", message: $"[{TaskName}] 跳转目标 {target} 超出范围 [0..{_stepOrder.Count - 1}]");
                             SetState(TaskState.Error);
                             return;
                         }
-                        Logger.Debug($"[{TaskName}] [{_stepNames[stepId]}] → 跳转 [{_stepNames[_stepOrder[target]]}]");
+                        Logger.Debug(category: "Task", message: $"[{TaskName}] [{_stepNames[stepId]}] → 跳转 [{_stepNames[_stepOrder[target]]}]");
                         currentIndex = target;
                     }
                     else
@@ -119,16 +119,16 @@ public abstract class EnumTaskModuleBase<TStepEnum> : ITaskModule
                         if (currentIndex >= _stepOrder.Count)
                         {
                             currentIndex = 0;
-                            Logger.Info($"[{TaskName}] 所有步序完成，循环回第一步序");
+                            Logger.Info(category: "Task", message: $"[{TaskName}] 所有步序完成，循环回第一步序");
                         }
-                        Logger.Debug($"[{TaskName}] [{_stepNames[stepId]}] → [{_stepNames[_stepOrder[currentIndex]]}]");
+                        Logger.Debug(category: "Task", message: $"[{TaskName}] [{_stepNames[stepId]}] → [{_stepNames[_stepOrder[currentIndex]]}]");
                     }
                 }
                 else
                 {
                     _startIndex = result.NextStep ?? 0;
                     var nextName = _stepNames[_stepOrder[_startIndex]];
-                    Logger.Info($"[{TaskName}] [{_stepNames[stepId]}] 失败，停止，下次从 [{nextName}] 开始");
+                    Logger.Info(category: "Task", message: $"[{TaskName}] [{_stepNames[stepId]}] 失败，停止，下次从 [{nextName}] 开始");
                     SetState(TaskState.Idle);
                     return;
                 }
@@ -145,7 +145,7 @@ public abstract class EnumTaskModuleBase<TStepEnum> : ITaskModule
         {
             _startIndex = currentIndex;
             SetState(TaskState.Error);
-            Logger.Error($"[{TaskName}] 任务异常: {ex.Message}", ex);
+            Logger.Error($"[{TaskName}] 任务异常: {ex.Message}", ex, "Task");
             throw;
         }
     }

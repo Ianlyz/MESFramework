@@ -1,4 +1,4 @@
-﻿using MESFramework.Core.Attributes;
+using MESFramework.Core.Attributes;
 using MESFramework.Core.Enums;
 
 namespace MESFramework.Core.Models;
@@ -17,7 +17,7 @@ public class SystemConfig
 
     [ConfigItem(DisplayName = "\u754c\u9762\u5217\u8868\u6392\u5e8f", Group = "\u57fa\u672c\u8bbe\u7f6e", Order = 4, Permission = ConfigPermission.Engineer,
         ControlType = ConfigControlType.NavigationOrder)]
-    public string NavigationOrder { get; set; } = "MonitorView,VisionView,TaskView,LogView,ProductionView";
+    public string NavigationOrder { get; set; } = "MonitorView,VisionView,TaskView,SystemLogView,ProductionView";
 
     [ConfigItem(DisplayName = "\u901a\u4fe1\u7aef\u53e3", Group = "\u901a\u4fe1\u8bbe\u7f6e", Order = 10, Permission = ConfigPermission.Engineer, Description = "PLC\u901a\u4fe1\u7aef\u53e3\u53f7")]
     public int CommunicationPort { get; set; } = 502;

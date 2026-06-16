@@ -1,4 +1,4 @@
-﻿using MESFramework.Core.Interfaces;
+using MESFramework.Core.Interfaces;
 using log4net;
 using log4net.Config;
 using System.Reflection;
@@ -24,56 +24,56 @@ public class Log4NetService : ILogService
         }
         else
         {
-            // 默认配置：输出到文件和调试窗口
             BasicConfigurator.Configure(logRepository);
         }
 
         _logger = LogManager.GetLogger("MESFramework");
     }
 
-    public void Debug(string message)
+    public void Debug(string message, string category = "System")
     {
         _logger.Debug(message);
-        RaiseLog("DEBUG", message);
+        RaiseLog("DEBUG", message, category);
     }
 
-    public void Info(string message)
+    public void Info(string message, string category = "System")
     {
         _logger.Info(message);
-        RaiseLog("INFO", message);
+        RaiseLog("INFO", message, category);
     }
 
-    public void Warn(string message)
+    public void Warn(string message, string category = "System")
     {
         _logger.Warn(message);
-        RaiseLog("WARN", message);
+        RaiseLog("WARN", message, category);
     }
 
-    public void Error(string message, Exception? ex = null)
+    public void Error(string message, Exception? ex = null, string category = "System")
     {
         if (ex != null)
             _logger.Error(message, ex);
         else
             _logger.Error(message);
-        RaiseLog("ERROR", message);
+        RaiseLog("ERROR", message, category);
     }
 
-    public void Fatal(string message, Exception? ex = null)
+    public void Fatal(string message, Exception? ex = null, string category = "System")
     {
         if (ex != null)
             _logger.Fatal(message, ex);
         else
             _logger.Fatal(message);
-        RaiseLog("FATAL", message);
+        RaiseLog("FATAL", message, category);
     }
 
-    private void RaiseLog(string level, string message)
+    private void RaiseLog(string level, string message, string category)
     {
         LogReceived?.Invoke(this, new LogMessageEventArgs
         {
             Timestamp = DateTime.Now,
             Level = level,
-            Message = message
+            Message = message,
+            Category = category
         });
     }
 }

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Prism.Commands;
@@ -21,22 +21,18 @@ public class LogViewModel : BindableBase
     {
         _logService = logService;
         _dispatcher = Dispatcher.CurrentDispatcher;
-
         ClearCommand = new DelegateCommand(() => LogEntries.Clear());
-
         _logService.LogReceived += OnLogReceived;
     }
 
     private void OnLogReceived(object? sender, LogMessageEventArgs e)
     {
+        if (e.Category != "System") return;
+
         if (_dispatcher.CheckAccess())
-        {
             AddLogEntry(e);
-        }
         else
-        {
             _dispatcher.Invoke(() => AddLogEntry(e));
-        }
     }
 
     private void AddLogEntry(LogMessageEventArgs e)
@@ -48,11 +44,8 @@ public class LogViewModel : BindableBase
             Message = e.Message
         });
 
-        // 限制日志数量
         while (LogEntries.Count > MaxLogEntries)
-        {
             LogEntries.RemoveAt(0);
-        }
     }
 }
 
@@ -64,11 +57,11 @@ public class LogEntryViewModel
 
     public Brush LevelColor => Level switch
     {
-        "DEBUG" => new SolidColorBrush(Color.FromRgb(158, 158, 184)),
-        "INFO" => new SolidColorBrush(Color.FromRgb(66, 165, 245)),
-        "WARN" => new SolidColorBrush(Color.FromRgb(255, 167, 38)),
-        "ERROR" => new SolidColorBrush(Color.FromRgb(239, 83, 80)),
-        "FATAL" => new SolidColorBrush(Color.FromRgb(239, 83, 80)),
-        _ => Brushes.Gray
+        "DEBUG" => new SolidColorBrush(Color.FromRgb(148, 163, 184)),
+        "INFO" => new SolidColorBrush(Color.FromRgb(37, 99, 235)),
+        "WARN" => new SolidColorBrush(Color.FromRgb(217, 119, 6)),
+        "ERROR" => new SolidColorBrush(Color.FromRgb(220, 38, 38)),
+        "FATAL" => new SolidColorBrush(Color.FromRgb(220, 38, 38)),
+        _ => new SolidColorBrush(Color.FromRgb(100, 116, 139))
     };
 }

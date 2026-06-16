@@ -1,5 +1,6 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Reflection;
+using System.Text.Json;
 using System.Windows;
 using Prism.Commands;
 using Prism.Mvvm;
@@ -16,10 +17,12 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private readonly IAuthenticationService _authService;
     private readonly IConfigurationService _configService;
     private readonly INavigationService _navService;
+    private readonly ILogService _logService;
     private SystemConfig _config = null!;
+    private string _configBefore = "";
 
-    public string Title => "\u7cfb\u7edf\u914d\u7f6e";
-    public string CurrentUserRole => _authService.CurrentUser?.Role.ToString() ?? "\u672a\u767b\u5f55";
+    public string Title => "系统配置";
+    public string CurrentUserRole => _authService.CurrentUser?.Role.ToString() ?? "未登录";
     public bool CanEdit => _authService.CurrentUser?.Role > UserRole.Operator;
 
     public ObservableCollection<ConfigGroupViewModel> ConfigGroups { get; } = new();
@@ -33,11 +36,13 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     public ConfigDialogViewModel(
         IAuthenticationService authService,
         IConfigurationService configService,
-        INavigationService navService)
+        INavigationService navService,
+        ILogService logService)
     {
         _authService = authService;
         _configService = configService;
         _navService = navService;
+        _logService = logService;
 
         SaveCommand = new DelegateCommand(OnSave);
         ResetCommand = new DelegateCommand(OnReset);
@@ -57,6 +62,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     public void OnDialogOpened(IDialogParameters parameters)
     {
         _config = _configService.GetConfig();
+        _configBefore = JsonSerializer.Serialize(_config);
         BuildConfigUI();
     }
 
@@ -96,7 +102,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             attr.DisplayName, prop.Name, prop.PropertyType, value,
             attr.Permission, attr.IsSystemParameter, attr.Description, attr.ControlType);
 
-        // 值变化时写回 config 对象
         item.ValueChanged += (s, e) =>
         {
             try
@@ -114,7 +119,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             catch { }
         };
 
-        // ComboBox: 用导航项填充下拉列表
         if (attr.ControlType == ConfigControlType.ComboBox)
         {
             foreach (var nav in _navService.Items)
@@ -127,7 +131,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             };
         }
 
-        // NavigationOrder: 打开排序弹窗
         if (attr.ControlType == ConfigControlType.NavigationOrder)
         {
             item.OpenOrderCommand = new DelegateCommand(() =>
@@ -158,17 +161,49 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private void OnSave()
     {
         _configService.SaveConfig(_config);
-        MessageBox.Show("\u914d\u7f6e\u5df2\u4fdd\u5b58", "\u63d0\u793a", MessageBoxButton.OK, MessageBoxImage.Information);
+        var changes = DiffConfig(_configBefore, JsonSerializer.Serialize(_config));
+        var user = _authService.CurrentUser?.Username ?? "未知";
+        _logService.Info($"用户 [{user}] 修改了配置: {changes}");
+        MessageBox.Show("配置已保存", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void OnReset()
     {
-        var result = MessageBox.Show("\u786e\u5b9a\u8981\u91cd\u7f6e\u6240\u6709\u914d\u7f6e\u4e3a\u9ed8\u8ba4\u503c\u5417\uff1f", "\u786e\u8ba4", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var result = MessageBox.Show("确定要重置所有配置为默认值吗？", "确认", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (result == MessageBoxResult.Yes)
         {
+            var user = _authService.CurrentUser?.Username ?? "未知";
+            _logService.Info($"用户 [{user}] 重置了配置为默认值");
             _configService.ResetToDefault();
             _config = _configService.GetConfig();
+            _configBefore = JsonSerializer.Serialize(_config);
             BuildConfigUI();
+        }
+    }
+
+    private string DiffConfig(string before, string after)
+    {
+        if (before == after) return "(无变更)";
+
+        try
+        {
+            var beforeDict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(before);
+            var afterDict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(after);
+            if (beforeDict == null || afterDict == null) return "(解析失败)";
+
+            var changes = new List<string>();
+            foreach (var key in afterDict.Keys)
+            {
+                var beforeVal = beforeDict.TryGetValue(key, out var b) ? b.ToString() : "(新)";
+                var afterVal = afterDict[key].ToString();
+                if (beforeVal != afterVal)
+                    changes.Add($"{key}: {beforeVal} -> {afterVal}");
+            }
+            return changes.Count > 0 ? string.Join("; ", changes) : "(无变更)";
+        }
+        catch
+        {
+            return "(变更已记录)";
         }
     }
 }
@@ -179,7 +214,6 @@ public class ConfigGroupViewModel
     public ObservableCollection<ConfigItemViewModel> Items { get; } = new();
 }
 
-/// <summary>下拉选项</summary>
 public class ComboBoxOption
 {
     public string Key { get; }
@@ -188,9 +222,6 @@ public class ComboBoxOption
     public override string ToString() => Display;
 }
 
-/// <summary>
-/// 单个配置项
-/// </summary>
 public class ConfigItemViewModel : BindableBase
 {
     private readonly ConfigPermission _permission;
@@ -202,14 +233,12 @@ public class ConfigItemViewModel : BindableBase
     public string Description { get; }
     public ConfigControlType ControlType { get; }
 
-    // 类型判断
     public bool IsStringType => ControlType == ConfigControlType.Auto && ValueType == typeof(string);
     public bool IsNumericType => ControlType == ConfigControlType.Auto && (ValueType == typeof(int) || ValueType == typeof(double) || ValueType == typeof(float));
     public bool IsBoolType => ControlType == ConfigControlType.Auto && ValueType == typeof(bool);
     public bool IsComboBoxType => ControlType == ConfigControlType.ComboBox;
     public bool IsNavigationOrderType => ControlType == ConfigControlType.NavigationOrder;
 
-    // ComboBox 数据
     public ObservableCollection<ComboBoxOption> ComboBoxItems { get; } = new();
 
     private string _selectedComboBoxKey = "";
@@ -219,7 +248,6 @@ public class ConfigItemViewModel : BindableBase
         set => SetProperty(ref _selectedComboBoxKey, value);
     }
 
-    // NavigationOrder 命令
     public DelegateCommand? OpenOrderCommand { get; set; }
 
     private object? _value;
