@@ -252,7 +252,7 @@
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="border" Property="Background" Value="{StaticResource SurfaceBrush}" />
                             <Setter TargetName="border" Property="BorderBrush" Value="#94A3B8" />
-                            <Setter Property="Foreground" Value="{StaticResource PrimaryColor}" />
+                            <Setter Property="Foreground" Value="{StaticResource PrimaryBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
