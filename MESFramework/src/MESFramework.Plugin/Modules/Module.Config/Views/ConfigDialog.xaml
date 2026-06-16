@@ -23,11 +23,11 @@
 
             <!-- Tab control -->
             <TabControl Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
-                        DisplayMemberPath="TabName"
                         Background="{StaticResource BackgroundBrush}" BorderThickness="0"
                         Padding="0" Margin="0">
-                <TabControl.Resources>
+                <TabControl.ItemContainerStyle>
                     <Style TargetType="TabItem">
+                        <Setter Property="Header" Value="{Binding TabName}" />
                         <Setter Property="FontSize" Value="12" />
                         <Setter Property="Padding" Value="16,8" />
                         <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
@@ -57,7 +57,7 @@
                             </Setter.Value>
                         </Setter>
                     </Style>
-                </TabControl.Resources>
+                </TabControl.ItemContainerStyle>
 
                 <TabControl.ContentTemplate>
                     <DataTemplate DataType="{x:Type vm:ConfigTabViewModel}">
@@ -84,32 +84,27 @@
                                                     </StackPanel>
 
                                                     <Grid Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
-                                                        <!-- String input -->
                                                         <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
                                                                  IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
                                                                  Visibility="{Binding IsStringType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                  Height="26" FontSize="12"
                                                                  Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
                                                                  BorderBrush="{StaticResource BorderBrush}" />
-                                                        <!-- Numeric input -->
                                                         <TextBox Text="{Binding StringValue, UpdateSourceTrigger=PropertyChanged}"
                                                                  IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
                                                                  Visibility="{Binding IsNumericType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                  Height="26" FontSize="12"
                                                                  Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
                                                                  BorderBrush="{StaticResource BorderBrush}" />
-                                                        <!-- Bool toggle -->
                                                         <CheckBox IsChecked="{Binding BoolValue}" IsEnabled="{Binding IsEditable}"
                                                                   Visibility="{Binding IsBoolType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                                                        <!-- Combo -->
                                                         <ComboBox ItemsSource="{Binding ComboBoxItems}"
                                                                   SelectedValue="{Binding SelectedComboBoxKey}"
                                                                   SelectedValuePath="Key" DisplayMemberPath="Display"
                                                                   IsEnabled="{Binding IsEditable}"
                                                                   Visibility="{Binding IsComboBoxType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                   Height="26" FontSize="12" />
-                                                        <!-- Nav order button -->
                                                         <Button Content="⚙ 调节排序"
                                                                 Command="{Binding OpenOrderCommand}"
                                                                 IsEnabled="{Binding IsEditable}"
