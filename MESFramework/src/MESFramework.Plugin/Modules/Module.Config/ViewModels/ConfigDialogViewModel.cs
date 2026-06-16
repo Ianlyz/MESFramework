@@ -18,7 +18,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private readonly IConfigurationService _configService;
     private readonly INavigationService _navService;
     private readonly ILogService _logService;
-    private readonly IEnumerable<IConfigSectionProvider> _sectionProviders;
+    private readonly IEnumerable<ConfigSectionBase> _configSections;
     private SystemConfig _original = null!;
     private SystemConfig _config = null!;
     private string _configBefore = "";
@@ -47,13 +47,13 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         IConfigurationService configService,
         INavigationService navService,
         ILogService logService,
-        IEnumerable<IConfigSectionProvider> sectionProviders)
+        IEnumerable<ConfigSectionBase> configSections)
     {
         _authService = authService;
         _configService = configService;
         _navService = navService;
         _logService = logService;
-        _sectionProviders = sectionProviders;
+        _configSections = configSections;
 
         SaveCommand = new DelegateCommand(OnSave);
         CloseCommand = new DelegateCommand(OnClose);
@@ -102,6 +102,12 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         "采集设置", "系统设置", "视觉设置"
     };
 
+    // ??????????????????
+    private static readonly HashSet<string> NonExtensibleTabs = new()
+    {
+        "基本设置", "系统设置"
+    };
+
     private void BuildTabs()
     {
         Tabs.Clear();
@@ -117,12 +123,19 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             groupedProps[attr.Group].Add(prop);
         }
 
-        var providerMap = _sectionProviders.ToDictionary(p => p.SectionName, p => p);
+        // ?????? ConfigSectionBase ????????????? tab?
+        var sectionMap = new Dictionary<string, ConfigSectionBase>();
+        foreach (var section in _configSections)
+        {
+            if (!NonExtensibleTabs.Contains(section.SectionName))
+                sectionMap[section.SectionName] = section;
+        }
 
         foreach (var tabName in TabOrder)
         {
             var tab = new ConfigTabViewModel { TabName = tabName };
 
+            // 1) SystemConfig ??
             if (groupedProps.TryGetValue(tabName, out var tabProps))
             {
                 foreach (var prop in tabProps.OrderBy(p => p.GetCustomAttribute<ConfigItemAttribute>()!.Order))
@@ -134,9 +147,10 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 }
             }
 
-            if (providerMap.TryGetValue(tabName, out var provider))
+            // 2) ?? ConfigSectionBase ???????? tab?
+            if (sectionMap.TryGetValue(tabName, out var section))
             {
-                foreach (var sectionItem in provider.GetItems())
+                foreach (var sectionItem in section.GetItems())
                 {
                     tab.Items.Add(new ConfigItemViewModel(
                         sectionItem.DisplayName, sectionItem.Key, typeof(string),
@@ -144,6 +158,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 }
             }
 
+            // 3) CustomSettings ???????
             if (_config.CustomSettings.TryGetValue(tabName, out var customDict))
             {
                 foreach (var kvp in customDict)
@@ -227,7 +242,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         var json = JsonSerializer.Serialize(_config);
         var saved = JsonSerializer.Deserialize<SystemConfig>(json) ?? new SystemConfig();
 
-        // Copy properties back to original
         foreach (var prop in typeof(SystemConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (prop.CanWrite)

@@ -1,15 +1,15 @@
 using MESFramework.Core.Interfaces;
 
-namespace MESFramework.Host.ConfigSections;
+namespace MESFramework.Host.Models;
 
 /// <summary>
-/// ???????????Host ????????????
+/// ??????????? ConfigSectionBase ?????
 /// </summary>
-public class GeneralSettings : IConfigSectionProvider
+public class GeneralSettings : ConfigSectionBase
 {
-    public string SectionName => "通用设置";
+    public override string SectionName => "通用设置";
 
-    public IEnumerable<ConfigSectionItem> GetItems()
+    public override IEnumerable<ConfigSectionItem> GetItems()
     {
         yield return new ConfigSectionItem
         {
