@@ -19,6 +19,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private readonly INavigationService _navService;
     private readonly ILogService _logService;
     private readonly IEnumerable<IConfigSectionProvider> _sectionProviders;
+    private SystemConfig _original = null!;
     private SystemConfig _config = null!;
     private string _configBefore = "";
     private Dictionary<string, string> _propDisplayNames = new();
@@ -37,10 +38,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     }
 
     public DelegateCommand SaveCommand { get; }
-    public DelegateCommand ResetCommand { get; }
     public DelegateCommand CloseCommand { get; }
-    public DelegateCommand<ConfigItemViewModel?> AddCustomItemCommand { get; }
-    public DelegateCommand<ConfigItemViewModel?> DeleteCustomItemCommand { get; }
 
     public event Action<IDialogResult>? RequestClose;
 
@@ -58,10 +56,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         _sectionProviders = sectionProviders;
 
         SaveCommand = new DelegateCommand(OnSave);
-        ResetCommand = new DelegateCommand(OnReset);
-        CloseCommand = new DelegateCommand(() => RequestClose?.Invoke(new DialogResult(ButtonResult.Cancel)));
-        AddCustomItemCommand = new DelegateCommand<ConfigItemViewModel?>(OnAddCustomItem);
-        DeleteCustomItemCommand = new DelegateCommand<ConfigItemViewModel?>(OnDeleteCustomItem);
+        CloseCommand = new DelegateCommand(OnClose);
 
         _authService.UserChanged += (s, e) =>
         {
@@ -76,11 +71,18 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
 
     public void OnDialogOpened(IDialogParameters parameters)
     {
-        _config = _configService.GetConfig();
-        _configBefore = JsonSerializer.Serialize(_config);
+        _original = _configService.GetConfig();
+        _config = CloneConfig(_original);
+        _configBefore = JsonSerializer.Serialize(_original);
         BuildDisplayNameMap();
         BuildTabs();
         SelectedTab = Tabs.FirstOrDefault();
+    }
+
+    private static SystemConfig CloneConfig(SystemConfig source)
+    {
+        var json = JsonSerializer.Serialize(source);
+        return JsonSerializer.Deserialize<SystemConfig>(json) ?? new SystemConfig();
     }
 
     private void BuildDisplayNameMap()
@@ -100,16 +102,10 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         "采集设置", "系统设置", "视觉设置"
     };
 
-    private static readonly HashSet<string> LockedTabs = new()
-    {
-        "基本设置", "系统设置"
-    };
-
     private void BuildTabs()
     {
         Tabs.Clear();
 
-        // Collect SystemConfig properties by group
         var props = typeof(SystemConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance);
         var groupedProps = new Dictionary<string, List<PropertyInfo>>();
         foreach (var prop in props)
@@ -121,47 +117,40 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             groupedProps[attr.Group].Add(prop);
         }
 
-        // Collect section providers by section name
         var providerMap = _sectionProviders.ToDictionary(p => p.SectionName, p => p);
 
         foreach (var tabName in TabOrder)
         {
-            var canAdd = !LockedTabs.Contains(tabName);
-            var tab = new ConfigTabViewModel { TabName = tabName, CanAdd = canAdd };
+            var tab = new ConfigTabViewModel { TabName = tabName };
 
-            // 1) SystemConfig properties for this tab
             if (groupedProps.TryGetValue(tabName, out var tabProps))
             {
                 foreach (var prop in tabProps.OrderBy(p => p.GetCustomAttribute<ConfigItemAttribute>()!.Order))
                 {
                     var attr = prop.GetCustomAttribute<ConfigItemAttribute>()!;
                     var value = prop.GetValue(_config);
-                    var item = CreateConfigItem(attr, prop, value, isCustom: false);
+                    var item = CreateConfigItem(attr, prop, value);
                     tab.Items.Add(item);
                 }
             }
 
-            // 2) Section provider items (Host-defined)
             if (providerMap.TryGetValue(tabName, out var provider))
             {
                 foreach (var sectionItem in provider.GetItems())
                 {
                     tab.Items.Add(new ConfigItemViewModel(
                         sectionItem.DisplayName, sectionItem.Key, typeof(string),
-                        sectionItem.Value, ConfigPermission.Engineer, false, sectionItem.Description,
-                        isCustom: true));
+                        sectionItem.Value, ConfigPermission.Engineer, false, sectionItem.Description));
                 }
             }
 
-            // 3) Dynamic custom items from CustomSettings dictionary
             if (_config.CustomSettings.TryGetValue(tabName, out var customDict))
             {
                 foreach (var kvp in customDict)
                 {
                     tab.Items.Add(new ConfigItemViewModel(
                         kvp.Key, kvp.Key, typeof(string),
-                        kvp.Value, ConfigPermission.Engineer, false, "",
-                        isCustom: true));
+                        kvp.Value, ConfigPermission.Engineer, false, ""));
                 }
             }
 
@@ -171,11 +160,11 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         RefreshEditability();
     }
 
-    private ConfigItemViewModel CreateConfigItem(ConfigItemAttribute attr, PropertyInfo prop, object? value, bool isCustom)
+    private ConfigItemViewModel CreateConfigItem(ConfigItemAttribute attr, PropertyInfo prop, object? value)
     {
         var item = new ConfigItemViewModel(
             attr.DisplayName, prop.Name, prop.PropertyType, value,
-            attr.Permission, attr.IsSystemParameter, attr.Description, attr.ControlType, isCustom);
+            attr.Permission, attr.IsSystemParameter, attr.Description, attr.ControlType);
 
         item.ValueChanged += (s, e) =>
         {
@@ -233,69 +222,28 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 item.UpdateEditability(userRole);
     }
 
-    private void OnAddCustomItem(ConfigItemViewModel? _)
-    {
-        if (SelectedTab == null || !SelectedTab.CanAdd) return;
-
-        var key = "新参数";
-        var newItem = new ConfigItemViewModel(key, key, typeof(string), "",
-            ConfigPermission.Engineer, false, "", isCustom: true);
-
-        newItem.ValueChanged += (s, e) => OnCustomItemChanged(SelectedTab.TabName);
-        SelectedTab.Items.Add(newItem);
-        OnCustomItemChanged(SelectedTab.TabName);
-    }
-
-    private void OnDeleteCustomItem(ConfigItemViewModel? item)
-    {
-        if (item == null || SelectedTab == null) return;
-        SelectedTab.Items.Remove(item);
-        OnCustomItemChanged(SelectedTab.TabName);
-    }
-
-    private void OnCustomItemChanged(string tabName)
-    {
-        if (!_config.CustomSettings.ContainsKey(tabName))
-            _config.CustomSettings[tabName] = new();
-
-        var dict = _config.CustomSettings[tabName];
-        dict.Clear();
-        var tab = Tabs.FirstOrDefault(t => t.TabName == tabName);
-        if (tab != null)
-        {
-            foreach (var item in tab.Items.Where(i => i.IsCustom))
-            {
-                dict[item.DisplayName] = item.Value?.ToString() ?? "";
-            }
-        }
-    }
-
     private void OnSave()
     {
-        // Sync all custom tab items back to CustomSettings
-        foreach (var tab in Tabs.Where(t => t.CanAdd))
-            OnCustomItemChanged(tab.TabName);
+        var json = JsonSerializer.Serialize(_config);
+        var saved = JsonSerializer.Deserialize<SystemConfig>(json) ?? new SystemConfig();
 
-        _configService.SaveConfig(_config);
-        var changes = DiffConfig(_configBefore, JsonSerializer.Serialize(_config));
+        // Copy properties back to original
+        foreach (var prop in typeof(SystemConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (prop.CanWrite)
+                prop.SetValue(_original, prop.GetValue(saved));
+        }
+
+        _configService.SaveConfig(_original);
+        var changes = DiffConfig(_configBefore, JsonSerializer.Serialize(_original));
         var user = _authService.CurrentUser?.Username ?? "未知";
         _logService.Warn($"用户 [{user}] 变更了配置 >> {changes}");
         MessageBox.Show("配置已保存", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    private void OnReset()
+    private void OnClose()
     {
-        var result = MessageBox.Show("确定要重置所有配置为默认值吗？", "确认",
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (result == MessageBoxResult.Yes)
-        {
-            var user = _authService.CurrentUser?.Username ?? "未知";
-            _logService.Warn($"用户 [{user}] 重置了配置为默认值");
-            _configService.ResetToDefault();
-            _config = _configService.GetConfig();
-            _configBefore = JsonSerializer.Serialize(_config);
-            BuildTabs();
-        }
+        RequestClose?.Invoke(new DialogResult(ButtonResult.Cancel));
     }
 
     private string DiffConfig(string before, string after)
@@ -327,7 +275,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
 public class ConfigTabViewModel : BindableBase
 {
     public string TabName { get; set; } = "";
-    public bool CanAdd { get; set; }
     public ObservableCollection<ConfigItemViewModel> Items { get; } = new();
 }
 
@@ -349,16 +296,15 @@ public class ConfigItemViewModel : BindableBase
     public Type ValueType { get; }
     public string Description { get; }
     public ConfigControlType ControlType { get; }
-    public bool IsCustom { get; }
 
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
 
-    public bool IsStringType => !IsCustom && ControlType == ConfigControlType.Auto && ValueType == typeof(string);
-    public bool IsNumericType => !IsCustom && ControlType == ConfigControlType.Auto &&
+    public bool IsStringType => ControlType == ConfigControlType.Auto && ValueType == typeof(string);
+    public bool IsNumericType => ControlType == ConfigControlType.Auto &&
         (ValueType == typeof(int) || ValueType == typeof(double) || ValueType == typeof(float));
-    public bool IsBoolType => !IsCustom && ControlType == ConfigControlType.Auto && ValueType == typeof(bool);
-    public bool IsComboBoxType => !IsCustom && ControlType == ConfigControlType.ComboBox;
-    public bool IsNavigationOrderType => !IsCustom && ControlType == ConfigControlType.NavigationOrder;
+    public bool IsBoolType => ControlType == ConfigControlType.Auto && ValueType == typeof(bool);
+    public bool IsComboBoxType => ControlType == ConfigControlType.ComboBox;
+    public bool IsNavigationOrderType => ControlType == ConfigControlType.NavigationOrder;
 
     public ObservableCollection<ComboBoxOption> ComboBoxItems { get; } = new();
 
@@ -416,7 +362,7 @@ public class ConfigItemViewModel : BindableBase
 
     public ConfigItemViewModel(string displayName, string propertyName, Type valueType, object? value,
         ConfigPermission permission, bool isSystemParameter, string description,
-        ConfigControlType controlType = ConfigControlType.Auto, bool isCustom = false)
+        ConfigControlType controlType = ConfigControlType.Auto)
     {
         DisplayName = displayName;
         PropertyName = propertyName;
@@ -426,7 +372,6 @@ public class ConfigItemViewModel : BindableBase
         _isSystemParameter = isSystemParameter;
         Description = description;
         ControlType = controlType;
-        IsCustom = isCustom;
     }
 
     public void UpdateEditability(UserRole userRole)

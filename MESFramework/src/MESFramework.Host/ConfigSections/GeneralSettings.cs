@@ -3,12 +3,11 @@ using MESFramework.Core.Interfaces;
 namespace MESFramework.Host.ConfigSections;
 
 /// <summary>
-/// 示例：通用设置分区——Host 项目定义的可扩展配置实体
+/// ???????????Host ????????????
 /// </summary>
 public class GeneralSettings : IConfigSectionProvider
 {
     public string SectionName => "通用设置";
-    public bool AllowAdd => true;
 
     public IEnumerable<ConfigSectionItem> GetItems()
     {
