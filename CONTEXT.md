@@ -66,6 +66,9 @@ MESFramework/
 ## 最近提交 (2026-06-16)
 
 `
+a72821c feat: ConfigSectionBase property-driven — auto-reflect [ConfigItem] props, support Enum/List/Complex
+c0790d0 refactor: ConfigSectionBase abstract class — Host Models/ inherit; 基本/系统 non-extensible
+c8253c5 fix: TabControl header — explicit Header binding in ItemContainerStyle
 509a71f fix: config dialog ? fix tab titles, remove add/delete/reset, clone-config revert-on-close
 44cb714 feat: config page redesign ? tabs, extensible sections, Host entity integration
 2af4458 fix: maximized window respects taskbar ? clamp WM_GETMINMAXINFO to working area
