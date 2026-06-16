@@ -245,6 +245,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             {
                 foreach (var kvp in customDict)
                 {
+                    if (kvp.Key.StartsWith("$") || kvp.Key == "_sectionData") continue;
                     var item = CreateConfigItem(kvp.Key, typeof(string), kvp.Value,
                         ConfigPermission.Engineer, false, "", ConfigControlType.Auto,
                         onChanged: null);
