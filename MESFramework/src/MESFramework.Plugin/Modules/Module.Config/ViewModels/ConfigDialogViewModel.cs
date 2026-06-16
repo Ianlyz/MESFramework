@@ -243,9 +243,16 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
 
             if (_config.CustomSettings.TryGetValue(tabName, out var customDict))
             {
+                var sectionItemNames = new HashSet<string>();
+                if (sectionMap.TryGetValue(tabName, out var sec))
+                {
+                    foreach (var si in sec.GetItems())
+                        sectionItemNames.Add(si.DisplayName);
+                }
                 foreach (var kvp in customDict)
                 {
                     if (kvp.Key.StartsWith("$") || kvp.Key == "_sectionData") continue;
+                    if (sectionItemNames.Contains(kvp.Key)) continue;
                     var item = CreateConfigItem(kvp.Key, typeof(string), kvp.Value,
                         ConfigPermission.Engineer, false, "", ConfigControlType.Auto,
                         onChanged: null);
