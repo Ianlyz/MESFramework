@@ -43,13 +43,18 @@ public partial class RuntimeLogView : UserControl
     {
         if (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
         {
-            var selected = LogListView.SelectedItems;
-            if (selected.Count > 0)
+            try
             {
-                var lines = selected.Cast<ViewModels.LogEntryViewModel>()
-                    .Select(entry => $"[{entry.Timestamp}] [{entry.Level}] {entry.Message}");
-                Clipboard.SetText(string.Join(Environment.NewLine, lines));
+                var selected = LogListView.SelectedItems;
+                if (selected.Count > 0)
+                {
+                    var lines = selected.Cast<ViewModels.LogEntryViewModel>()
+                        .Select(entry => $"[{entry.Timestamp}] [{entry.Level}] {entry.Message}");
+                    Clipboard.SetText(string.Join(Environment.NewLine, lines));
+                }
             }
+            catch { }
+
             e.Handled = true;
         }
     }
