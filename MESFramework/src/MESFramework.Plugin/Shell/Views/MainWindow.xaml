@@ -1,4 +1,4 @@
-﻿<Window x:Class="MESFramework.Shell.Views.MainWindow"
+<Window x:Class="MESFramework.Shell.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:prismRegions="clr-namespace:Prism.Regions;assembly=Prism.Wpf"
@@ -16,17 +16,17 @@
         <WindowChrome CaptionHeight="0" ResizeBorderThickness="5" GlassFrameThickness="0" />
     </WindowChrome.WindowChrome>
 
-    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="0">
+    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="48" />
+                <RowDefinition Height="44" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="24" />
+                <RowDefinition Height="26" />
             </Grid.RowDefinitions>
 
             <!-- ===== 标题栏 ===== -->
-            <Grid Grid.Row="0" Background="{StaticResource PrimaryDarkBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Grid Grid.Row="0" Background="{StaticResource PrimaryBrush}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
@@ -35,23 +35,23 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <Border Width="28" Height="28" CornerRadius="4" Background="{StaticResource AccentBrush}">
-                        <TextBlock Text="M" Foreground="White" FontSize="18" FontWeight="Bold"
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <Border Width="24" Height="24" Background="{StaticResource AccentBrush}">
+                        <TextBlock Text="M" Foreground="White" FontSize="15" FontWeight="Bold"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
-                    <TextBlock Text="MES Framework" Foreground="White" FontSize="14" FontWeight="SemiBold"
+                    <TextBlock Text="MES Framework" Foreground="White" FontSize="13" FontWeight="SemiBold"
                                VerticalAlignment="Center" Margin="10,0,0,0" />
                 </StackPanel>
 
                 <TextBlock Grid.Column="1" x:Name="DeviceNameText" Text="{Binding DeviceName}"
-                           Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"
+                           Foreground="#64748B" FontSize="11"
                            VerticalAlignment="Center" Margin="20,0,0,0" />
 
                 <Grid Grid.Column="2" />
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                    <TextBlock Text="{Binding CurrentUser}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding CurrentUser}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="4" Orientation="Horizontal">
@@ -67,36 +67,56 @@
                 </StackPanel>
             </Grid>
 
-            <!-- ===== 菜单栏 ===== -->
-            <Grid Grid.Row="1" Background="{StaticResource SurfaceBrush}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            <!-- ===== 工具栏 ===== -->
+            <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="8,4">
-                    <Button Content="&#x25B6; 启动" 
-                            Style="{StaticResource ActionButtonStyle}" 
-                            Background="{StaticResource SuccessBrush}"
-                            Command="{Binding StartAllCommand}"
-                            IsEnabled="{Binding IsStartEnabled}" />
-                    <Button Content="&#x25A0; 停止"
-                            Style="{StaticResource ActionButtonStyle}"
-                            Background="{StaticResource ErrorBrush}"
-                            Command="{Binding StopAllCommand}"
-                            IsEnabled="{Binding IsStopEnabled}" />
-                </StackPanel>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="8,5">
+                        <Button Style="{StaticResource PrimaryActionButtonStyle}"
+                                Command="{Binding StartAllCommand}"
+                                IsEnabled="{Binding IsStartEnabled}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Fill="White" Data="M0,0 L8,5 L0,10 Z" Width="8" Height="10" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="启动" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource DangerButtonStyle}"
+                                Command="{Binding StopAllCommand}"
+                                IsEnabled="{Binding IsStopEnabled}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Fill="{StaticResource ErrorBrush}" Data="M0,0 L10,0 L10,10 L0,10 Z" Width="8" Height="8" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="停止" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,4">
-                    <Button Content="&#x1F464; 登录" Style="{StaticResource MenuButtonStyle}"
-                            Command="{Binding LoginCommand}" />
-                    <Button Content="&#x2699; 配置" Style="{StaticResource MenuButtonStyle}"
-                            Command="{Binding ConfigCommand}" />
-                    <Button Content="&#x1F441; 视觉配置" Style="{StaticResource MenuButtonStyle}"
-                            Command="{Binding VisionCommand}" />
-                </StackPanel>
-            </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,5">
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding LoginCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="2" Data="M12,8 A4,4 0 1,0 12,16 A4,4 0 1,0 12,8 M4,22 C4,18 8,15 12,15 C16,15 20,18 20,22" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="登录" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding ConfigCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="2" Data="M12,14 A3,3 0 1,0 12,8 A3,3 0 1,0 12,14 M12,2 L12,5 M12,19 L12,22 M2,12 L5,12 M19,12 L22,12" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="配置" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding VisionCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="2" Data="M1,12 A5,5 0 1,0 9,12 A5,5 0 1,0 1,12 M23,12 A3,3 0 1,0 17,12 A3,3 0 1,0 23,12" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="视觉配置" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
             <!-- ===== 主内容区 ===== -->
             <Grid Grid.Row="2">
@@ -109,7 +129,7 @@
                     <RowDefinition Height="180" />
                 </Grid.RowDefinitions>
 
-                <!-- 左侧导航栏 - 动态绑定 -->
+                <!-- 左侧导航栏 -->
                 <ListBox Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"
                          ItemsSource="{Binding NavItems}"
                          SelectedItem="{Binding SelectedNavItem}"
@@ -119,33 +139,34 @@
                          Padding="0">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Margin="12,0">
+                            <StackPanel Orientation="Horizontal" Margin="14,0">
                                 <TextBlock Text="{Binding Icon}" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBlock Text="{Binding DisplayName}" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding DisplayName}" FontSize="12" VerticalAlignment="Center" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
-                            <Setter Property="Padding" Value="16,12" />
-                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                            <Setter Property="Padding" Value="0,11" />
+                            <Setter Property="Foreground" Value="#94A3B8" />
                             <Setter Property="Cursor" Value="Hand" />
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
                                         <Border x:Name="border" Background="Transparent"
-                                                Padding="{TemplateBinding Padding}"
-                                                SnapsToDevicePixels="True">
+                                                BorderBrush="Transparent" BorderThickness="2,0,0,0"
+                                                Padding="16,0" SnapsToDevicePixels="True">
                                             <ContentPresenter />
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="border" Property="Background" Value="#10FFFFFF" />
-                                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                                <Setter TargetName="border" Property="Background" Value="#1E293B" />
+                                                <Setter Property="Foreground" Value="#E2E8F0" />
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="border" Property="Background" Value="{StaticResource PrimaryBrush}" />
+                                                <Setter TargetName="border" Property="Background" Value="#1E3A5F" />
+                                                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                                                 <Setter Property="Foreground" Value="White" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
@@ -159,19 +180,21 @@
                 <!-- 主内容区 -->
                 <ContentControl Grid.Row="0" Grid.Column="1" 
                                 prismRegions:RegionManager.RegionName="MainContentRegion"
-                                Margin="4" />
+                                Margin="0" />
 
                 <!-- 底部日志区域 -->
                 <Border Grid.Row="1" Grid.Column="1" 
-                        Background="{StaticResource CardBrush}" Margin="4,4,4,0" CornerRadius="4">
+                        Background="{StaticResource CardBrush}" 
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0"
+                        Margin="0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="28" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" CornerRadius="4,4,0,0">
+                        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
                             <TextBlock Text="  系统日志" Foreground="{StaticResource TextBrush}" 
-                                       FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                       FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </Border>
                         <ContentControl Grid.Row="1" 
                                         prismRegions:RegionManager.RegionName="LogRegion" />
@@ -180,33 +203,35 @@
             </Grid>
 
             <!-- ===== 状态栏 ===== -->
-            <Grid Grid.Row="3" Background="{StaticResource SurfaceBrush}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+            <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0" Style="{StaticResource StatusTextBlock}" Margin="12,0">
-                    <Run Text="用户: " /><Run Text="{Binding CurrentUser}" FontWeight="SemiBold" />
-                </TextBlock>
-                <TextBlock Grid.Column="1" Style="{StaticResource StatusTextBlock}" Margin="0,0,12,0">
-                    <Run Text="角色: " /><Run Text="{Binding CurrentRole}" FontWeight="SemiBold" />
-                </TextBlock>
+                    <TextBlock Grid.Column="0" Style="{StaticResource StatusTextBlock}" Margin="12,0">
+                        <Run Text="用户: " /><Run Text="{Binding CurrentUser}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock Grid.Column="1" Style="{StaticResource StatusTextBlock}" Margin="0,0,12,0">
+                        <Run Text="角色: " /><Run Text="{Binding CurrentRole}" FontWeight="SemiBold" />
+                    </TextBlock>
 
-                <TextBlock Grid.Column="3" Style="{StaticResource StatusTextBlock}" Margin="0,0,12,0">
-                    <Run Text="CPU: " /><Run Text="{Binding CpuUsage}" />
-                </TextBlock>
-                <TextBlock Grid.Column="4" Style="{StaticResource StatusTextBlock}" Margin="0,0,12,0">
-                    <Run Text="内存: " /><Run Text="{Binding MemoryUsage}" />
-                </TextBlock>
-                <TextBlock Grid.Column="5" Style="{StaticResource StatusTextBlock}" Margin="0,0,12,0">
-                    <Run Text="{Binding CurrentTime}" />
-                </TextBlock>
-            </Grid>
+                    <TextBlock Grid.Column="3" Style="{StaticResource StatusTextBlock}" Margin="0,0,12,0">
+                        <Run Text="CPU: " /><Run Text="{Binding CpuUsage}" />
+                    </TextBlock>
+                    <TextBlock Grid.Column="4" Style="{StaticResource StatusTextBlock}" Margin="0,0,12,0">
+                        <Run Text="内存: " /><Run Text="{Binding MemoryUsage}" />
+                    </TextBlock>
+                    <TextBlock Grid.Column="5" Style="{StaticResource StatusTextBlock}" Margin="0,0,12,0">
+                        <Run Text="{Binding CurrentTime}" />
+                    </TextBlock>
+                </Grid>
+            </Border>
         </Grid>
     </Border>
 </Window>

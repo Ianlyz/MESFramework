@@ -5,18 +5,18 @@
         xmlns:conv="clr-namespace:MESFramework.Module.Config.Converters"
         Width="650" Height="500">
 
-    <Border Background="#2B2B3D" CornerRadius="8" BorderBrush="#404060" BorderThickness="1">
+    <Border Background="{StaticResource BackgroundBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="48" />
+                <RowDefinition Height="44" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="#1565C0" CornerRadius="8,8,0,0">
+            <Border Grid.Row="0" Background="{StaticResource PrimaryBrush}">
                 <Grid Margin="16,0">
-                    <TextBlock Text="系统配置" Foreground="White" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding CurrentUserRole}" Foreground="#B0BEC5" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    <TextBlock Text="系统配置" Foreground="White" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding CurrentUserRole}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" />
                 </Grid>
             </Border>
 
@@ -25,8 +25,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,0,0,16">
-                                <TextBlock Text="{Binding GroupName}" FontSize="14" FontWeight="SemiBold" Foreground="#42A5F5" Margin="0,0,0,8" />
-                                <Border Background="#363650" CornerRadius="4" Padding="12,8">
+                                <TextBlock Text="{Binding GroupName}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8" />
+                                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,8">
                                     <ItemsControl ItemsSource="{Binding Items}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:ConfigItemViewModel}">
@@ -37,20 +37,20 @@
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
 
-                                                    <TextBlock Grid.Column="0" Text="{Binding DisplayName}" Foreground="#E0E0E0" FontSize="13" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="0" Text="{Binding DisplayName}" Foreground="{StaticResource TextBrush}" FontSize="12" VerticalAlignment="Center" />
 
                                                     <Grid Grid.Column="1" VerticalAlignment="Center">
                                                         <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
                                                                  IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
                                                                  Visibility="{Binding IsStringType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
-                                                                 Height="28" FontSize="12" Background="#2B2B3D" Foreground="White" BorderBrush="#404060" />
+                                                                 Height="28" FontSize="12" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" />
                                                         <TextBox Text="{Binding StringValue, UpdateSourceTrigger=PropertyChanged}"
                                                                  IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
                                                                  Visibility="{Binding IsNumericType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
-                                                                 Height="28" FontSize="12" Background="#2B2B3D" Foreground="White" BorderBrush="#404060" />
+                                                                 Height="28" FontSize="12" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" />
                                                         <CheckBox IsChecked="{Binding BoolValue}" IsEnabled="{Binding IsEditable}"
                                                                   Visibility="{Binding IsBoolType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
-                                                                  Foreground="White" VerticalAlignment="Center" />
+                                                                  Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
 
                                                         <ComboBox ItemsSource="{Binding ComboBoxItems}"
                                                                   SelectedValue="{Binding SelectedComboBoxKey}"
@@ -64,23 +64,11 @@
                                                                 IsEnabled="{Binding IsEditable}"
                                                                 Visibility="{Binding IsNavigationOrderType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                 Height="28" FontSize="12" Cursor="Hand"
-                                                                HorizontalAlignment="Left" Padding="8,0" Foreground="White">
-                                                            <Button.Template>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border x:Name="bd" Background="#363650" CornerRadius="4" BorderBrush="#404060" BorderThickness="1" Padding="12,0">
-                                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                                    </Border>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="bd" Property="Background" Value="#1565C0" />
-                                                                        </Trigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </Button.Template>
-                                                        </Button>
+                                                                HorizontalAlignment="Left" Padding="8,0" Foreground="{StaticResource TextBrush}"
+                                                                Style="{StaticResource SecondaryButtonStyle}" />
                                                     </Grid>
 
-                                                    <TextBlock Grid.Column="2" Text="{Binding PermissionLabel}" Foreground="#9E9EB8" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding PermissionLabel}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0" />
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -93,51 +81,12 @@
             </ScrollViewer>
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,12">
-                <Button Content="保存" Width="90" Height="32" Margin="0,0,8,0" Foreground="White" FontWeight="SemiBold" Cursor="Hand"
-                        Command="{Binding SaveCommand}" IsEnabled="{Binding CanEdit}">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="bd" Background="#1565C0" CornerRadius="4">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bd" Property="Background" Value="#42A5F5" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
-                <Button Content="重置" Width="90" Height="32" Margin="0,0,8,0" Foreground="#E0E0E0" FontWeight="SemiBold" Cursor="Hand"
-                        Command="{Binding ResetCommand}">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="bd" Background="#363650" CornerRadius="4" BorderBrush="#404060" BorderThickness="1">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bd" Property="Background" Value="#4A4A6A" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
-                <Button Content="关闭" Width="90" Height="32" Foreground="#E0E0E0" FontWeight="SemiBold" Cursor="Hand"
-                        Command="{Binding CloseCommand}">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="bd" Background="#363650" CornerRadius="4" BorderBrush="#404060" BorderThickness="1">
-                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="bd" Property="Background" Value="#4A4A6A" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
+                <Button Content="保存" Style="{StaticResource PrimaryActionButtonStyle}"
+                        Command="{Binding SaveCommand}" IsEnabled="{Binding CanEdit}" />
+                <Button Content="重置" Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding ResetCommand}" />
+                <Button Content="关闭" Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding CloseCommand}" />
             </StackPanel>
         </Grid>
     </Border>
