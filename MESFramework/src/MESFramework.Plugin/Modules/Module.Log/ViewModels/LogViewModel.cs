@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Prism.Commands;
@@ -14,14 +16,16 @@ public class LogViewModel : BindableBase
     private const int MaxLogEntries = 5000;
 
     public ObservableCollection<LogEntryViewModel> LogEntries { get; } = new();
+    public ICollectionView FilteredEntries { get; }
 
-    public DelegateCommand ClearCommand { get; }
+    public DelegateCommand CopyCommand { get; }
 
     public LogViewModel(ILogService logService)
     {
         _logService = logService;
         _dispatcher = Dispatcher.CurrentDispatcher;
-        ClearCommand = new DelegateCommand(() => LogEntries.Clear());
+        FilteredEntries = CollectionViewSource.GetDefaultView(LogEntries);
+        CopyCommand = new DelegateCommand(OnCopy);
         _logService.LogReceived += OnLogReceived;
     }
 
@@ -46,6 +50,15 @@ public class LogViewModel : BindableBase
 
         while (LogEntries.Count > MaxLogEntries)
             LogEntries.RemoveAt(0);
+    }
+
+    private void OnCopy()
+    {
+        var lines = new List<string>();
+        foreach (LogEntryViewModel entry in FilteredEntries)
+            lines.Add($"[{entry.Timestamp}] [{entry.Level}] {entry.Message}");
+        if (lines.Count > 0)
+            System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, lines));
     }
 }
 

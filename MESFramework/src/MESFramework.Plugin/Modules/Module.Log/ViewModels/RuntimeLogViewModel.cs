@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Prism.Commands;
@@ -14,13 +16,34 @@ public class RuntimeLogViewModel : BindableBase
     private const int MaxEntries = 2000;
 
     public ObservableCollection<LogEntryViewModel> LogEntries { get; } = new();
+    public ICollectionView FilteredEntries { get; }
+
+    private string _activeFilter = "All";
+    public string ActiveFilter
+    {
+        get => _activeFilter;
+        set { SetProperty(ref _activeFilter, value); ApplyFilter(); }
+    }
+
     public DelegateCommand ClearCommand { get; }
+    public DelegateCommand CopyCommand { get; }
+    public DelegateCommand SetFilterAllCommand { get; }
+    public DelegateCommand SetFilterWarnCommand { get; }
+    public DelegateCommand SetFilterErrorCommand { get; }
 
     public RuntimeLogViewModel(ILogService logService)
     {
         _logService = logService;
         _dispatcher = Dispatcher.CurrentDispatcher;
+
+        FilteredEntries = CollectionViewSource.GetDefaultView(LogEntries);
+
         ClearCommand = new DelegateCommand(() => LogEntries.Clear());
+        CopyCommand = new DelegateCommand(OnCopy);
+        SetFilterAllCommand = new DelegateCommand(() => ActiveFilter = "All");
+        SetFilterWarnCommand = new DelegateCommand(() => ActiveFilter = "Warn");
+        SetFilterErrorCommand = new DelegateCommand(() => ActiveFilter = "Error");
+
         _logService.LogReceived += OnLogReceived;
     }
 
@@ -45,5 +68,25 @@ public class RuntimeLogViewModel : BindableBase
 
         while (LogEntries.Count > MaxEntries)
             LogEntries.RemoveAt(0);
+    }
+
+    private void ApplyFilter()
+    {
+        FilteredEntries.Filter = ActiveFilter switch
+        {
+            "Warn" => o => ((LogEntryViewModel)o).Level == "WARN",
+            "Error" => o => ((LogEntryViewModel)o).Level is "ERROR" or "FATAL",
+            _ => null
+        };
+        FilteredEntries.Refresh();
+    }
+
+    private void OnCopy()
+    {
+        var lines = new List<string>();
+        foreach (LogEntryViewModel entry in FilteredEntries)
+            lines.Add($"[{entry.Timestamp}] [{entry.Level}] {entry.Message}");
+        if (lines.Count > 0)
+            System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, lines));
     }
 }
