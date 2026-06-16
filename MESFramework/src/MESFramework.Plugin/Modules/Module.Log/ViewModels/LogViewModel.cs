@@ -54,11 +54,14 @@ public class LogViewModel : BindableBase
 
     private void OnCopy()
     {
-        var lines = new List<string>();
-        foreach (LogEntryViewModel entry in FilteredEntries)
-            lines.Add($"[{entry.Timestamp}] [{entry.Level}] {entry.Message}");
-        if (lines.Count > 0)
-            System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, lines));
+        try
+        {
+            var snapshot = FilteredEntries.Cast<LogEntryViewModel>().ToList();
+            var lines = snapshot.Select(e => $"[{e.Timestamp}] [{e.Level}] {e.Message}").ToList();
+            if (lines.Count > 0)
+                System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, lines));
+        }
+        catch { }
     }
 }
 
