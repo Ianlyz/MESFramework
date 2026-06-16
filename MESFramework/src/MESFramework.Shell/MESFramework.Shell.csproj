@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>MESFramework.Shell</RootNamespace>
+    <AssemblyName>MESFramework.Shell</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Prism.DryIoc" Version="8.1.97" />
+    <PackageReference Include="log4net" Version="2.0.17" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MESFramework.Core\MESFramework.Core.csproj" />
+    <ProjectReference Include="..\MESFramework.Infrastructure\MESFramework.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Module.Login\Module.Login.csproj" />
+    <ProjectReference Include="..\Modules\Module.Config\Module.Config.csproj" />
+    <ProjectReference Include="..\Modules\Module.Vision\Module.Vision.csproj" />
+    <ProjectReference Include="..\Modules\Module.TaskManagement\Module.TaskManagement.csproj" />
+    <ProjectReference Include="..\Modules\Module.Log\Module.Log.csproj" />
+    <ProjectReference Include="..\Modules\Module.Production\Module.Production.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="log4net.config" />
+    <Content Include="log4net.config">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

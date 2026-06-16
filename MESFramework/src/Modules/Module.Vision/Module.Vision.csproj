@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>MESFramework.Module.Vision</RootNamespace>
+    <AssemblyName>MESFramework.Module.Vision</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Prism.Wpf" Version="8.1.97" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\MESFramework.Core\MESFramework.Core.csproj" />
+    <ProjectReference Include="..\..\MESFramework.Infrastructure\MESFramework.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

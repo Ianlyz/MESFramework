@@ -1,0 +1,79 @@
+﻿<UserControl x:Class="MESFramework.Module.TaskManagement.Views.TaskView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="#1E1E2E" Margin="4">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 标题 -->
+        <Border Grid.Row="0" Background="#363650" CornerRadius="4,4,0,0" Padding="12,8">
+            <TextBlock Text="任务监控" FontSize="14" FontWeight="SemiBold" Foreground="White" />
+        </Border>
+
+        <!-- 任务列表 -->
+        <DataGrid Grid.Row="1"
+                  ItemsSource="{Binding Tasks}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  Background="#2B2B3D"
+                  Foreground="#E0E0E0"
+                  BorderBrush="#404060"
+                  BorderThickness="0"
+                  GridLinesVisibility="Horizontal"
+                  HorizontalGridLinesBrush="#30406060"
+                  RowBackground="#2B2B3D"
+                  AlternatingRowBackground="#313150"
+                  HeadersVisibility="Column"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  CanUserReorderColumns="False"
+                  CanUserSortColumns="False"
+                  SelectionMode="Single">
+            <DataGrid.ColumnHeaderStyle>
+                <Style TargetType="DataGridColumnHeader">
+                    <Setter Property="Background" Value="#252540" />
+                    <Setter Property="Foreground" Value="#9E9EB8" />
+                    <Setter Property="Padding" Value="12,8" />
+                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="BorderBrush" Value="#404060" />
+                    <Setter Property="BorderThickness" Value="0,0,1,1" />
+                </Style>
+            </DataGrid.ColumnHeaderStyle>
+            <DataGrid.CellStyle>
+                <Style TargetType="DataGridCell">
+                    <Setter Property="Padding" Value="12,6" />
+                    <Setter Property="FontSize" Value="12" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Foreground" Value="#E0E0E0" />
+                    <Style.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="#1565C0" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.CellStyle>
+
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="任务名称" Binding="{Binding TaskName}" Width="2*" />
+                <DataGridTemplateColumn Header="状态" Width="1.2*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="10" Height="10" Margin="0,0,6,0"
+                                         Fill="{Binding StateColor}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding StateText}" VerticalAlignment="Center"
+                                           Foreground="#E0E0E0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="当前步序" Binding="{Binding CurrentStepName}" Width="2*" />
+                <DataGridTextColumn Header="进度" Binding="{Binding ProgressText}" Width="1*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>
