@@ -25,11 +25,10 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private readonly IEnumerable<ConfigSectionBase> _configSections;
     private SystemConfig _original = null!;
     private SystemConfig _config = null!;
-    private string _configBefore = "";
+    private Dictionary<string, string> _configBefore = new();
     private Dictionary<string, string> _propDisplayNames = new();
     private readonly Dictionary<string, ConfigSectionBase> _sectionInstances = new();
     private readonly Dictionary<string, string> _sectionClones = new();
-    private Dictionary<string, string> _sectionStateBefore = new();
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -92,30 +91,24 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
 
         // Clone sections for cancel-revert + capture state for diff
         _sectionClones.Clear();
-        _sectionStateBefore.Clear();
         foreach (var section in _configSections)
         {
             var cloneJson = JsonSerializer.Serialize(section, section.GetType(), JsonOptions);
             _sectionClones[section.SectionName] = cloneJson;
-            _sectionStateBefore[section.SectionName] = cloneJson;
         }
 
         // Populate sections from saved CustomSettings data
         foreach (var section in _configSections)
         {
             if (_config.CustomSettings.TryGetValue(section.SectionName, out var dict) &&
-                dict.TryGetValue("_sectionData", out var sectionJson))
+                dict.Count > 0)
             {
                 try
                 {
-                    var restored = JsonSerializer.Deserialize(sectionJson, section.GetType(), JsonOptions);
-                    if (restored != null)
+                    foreach (var kvp in dict)
                     {
-                        foreach (var prop in section.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-                        {
-                            if (prop.CanWrite && prop.Name != "SectionName")
-                                prop.SetValue(section, prop.GetValue(restored));
-                        }
+                        if (kvp.Key.StartsWith("$")) continue;
+                        section.SetPropertyValue(kvp.Key, kvp.Value);
                     }
                 }
                 catch { }
@@ -129,6 +122,8 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             var cloneJson = JsonSerializer.Serialize(section, section.GetType(), JsonOptions);
             _sectionClones[section.SectionName] = cloneJson;
         }
+
+        _configBefore = CaptureFullState();
 
         BuildTabs();
         SelectedTab = Tabs.FirstOrDefault();
@@ -433,10 +428,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         foreach (var section in _configSections)
         {
             if (NonExtensibleTabs.Contains(section.SectionName)) continue;
-            var sectionJson = JsonSerializer.Serialize(section, section.GetType(), JsonOptions);
-            if (!_config.CustomSettings.ContainsKey(section.SectionName))
-                _config.CustomSettings[section.SectionName] = new Dictionary<string, string>();
-            _config.CustomSettings[section.SectionName]["_sectionData"] = sectionJson;
+            PersistSectionToCustomSettings(section, _config);
         }
         _original.CustomSettings = _config.CustomSettings;
         _configService.SaveConfig(_original);
@@ -453,19 +445,16 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 prop.SetValue(_original, prop.GetValue(saved));
         }
 
-        // Serialize sections into CustomSettings for persistence
         foreach (var section in _configSections)
         {
             if (NonExtensibleTabs.Contains(section.SectionName)) continue;
-            var sectionJson = JsonSerializer.Serialize(section, section.GetType(), JsonOptions);
-            if (!_config.CustomSettings.ContainsKey(section.SectionName))
-                _config.CustomSettings[section.SectionName] = new Dictionary<string, string>();
-            _config.CustomSettings[section.SectionName]["_sectionData"] = sectionJson;
+            PersistSectionToCustomSettings(section, _config);
         }
         _original.CustomSettings = _config.CustomSettings;
 
         _configService.SaveConfig(_original);
-        var changes = DiffConfig(_configBefore, JsonSerializer.Serialize(_original));
+        var after = CaptureFullState();
+        var changes = DiffConfig(_configBefore, after);
         var user = _authService.CurrentUser?.Username ?? "未知";
         _logService.Warn($"用户 [{user}] 变更了配置 >> {changes}");
         MessageBox.Show("配置已保存", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -500,43 +489,54 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         RequestClose?.Invoke(new DialogResult(ButtonResult.Cancel));
     }
 
-        private string DiffConfig(string before, string after)
+        private Dictionary<string, string> CaptureFullState()
     {
-        try
+        var state = new Dictionary<string, string>();
+        foreach (var prop in typeof(SystemConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            var beforeDict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(before);
-            var afterDict = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(after);
-            if (beforeDict == null || afterDict == null) return "无变更";
-
-            var changes = new List<string>();
-            foreach (var key in afterDict.Keys)
-            {
-                if (key == "CustomSettings") continue;
-                var bVal = beforeDict.TryGetValue(key, out var b) ? FormatJsonValue(b) : "新";
-                var aVal = FormatJsonValue(afterDict[key]);
-                if (bVal != aVal)
-                {
-                    var dn = _propDisplayNames.GetValueOrDefault(key, key);
-                    changes.Add(dn + ": " + bVal + " -> " + aVal);
-                }
-            }
-            return changes.Count > 0 ? string.Join("; ", changes) : "无变更";
+            if (prop.Name == "CustomSettings") continue;
+            var val = prop.GetValue(_config);
+            state[prop.Name] = val?.ToString() ?? "";
         }
-        catch { return "变更已记录"; }
+        foreach (var section in _configSections)
+        {
+            foreach (var item in section.GetItems())
+            {
+                var key = section.SectionName + "." + item.DisplayName;
+                state[key] = item.StringValue;
+            }
+        }
+        return state;
     }
 
-    private static string FormatJsonValue(JsonElement elem)
+    private string DiffConfig(Dictionary<string, string> before, Dictionary<string, string> after)
     {
-        return elem.ValueKind switch
+        var changes = new List<string>();
+        var allKeys = new HashSet<string>(before.Keys);
+        allKeys.UnionWith(after.Keys);
+
+        foreach (var key in allKeys)
         {
-            JsonValueKind.String => elem.GetString() ?? "",
-            JsonValueKind.True => "true",
-            JsonValueKind.False => "false",
-            JsonValueKind.Null => "空",
-            JsonValueKind.Array => "[...]",
-            JsonValueKind.Object => "{...}",
-            _ => elem.GetRawText()
-        };
+            var bVal = before.TryGetValue(key, out var b) ? b : "(新)";
+            var aVal = after.TryGetValue(key, out var a) ? a : "(已删除)";
+            if (bVal != aVal)
+            {
+                var dn = _propDisplayNames.GetValueOrDefault(key, key);
+                changes.Add(dn + ": " + bVal + " -> " + aVal);
+            }
+        }
+        return changes.Count > 0 ? string.Join("; ", changes) : "无变更";
+    }
+
+    private static void PersistSectionToCustomSettings(ConfigSectionBase section, SystemConfig config)
+    {
+        if (!config.CustomSettings.ContainsKey(section.SectionName))
+            config.CustomSettings[section.SectionName] = new Dictionary<string, string>();
+        var dict = config.CustomSettings[section.SectionName];
+        foreach (var item in section.GetItems())
+        {
+            dict[item.DisplayName] = item.StringValue;
+        }
     }
 }
 
