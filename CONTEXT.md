@@ -58,6 +58,7 @@ MESFramework/
 | MESFramework.Plugin/Shell/ViewModels/MainWindowViewModel.cs | Shell 逻辑 |
 | MESFramework.Plugin/FrameworkBootstrapper.cs | Prism 启动配置 |
 | MESFramework.Host/Program.cs | 应用入口 |
+| MESFramework.Plugin/Infrastructure/Logging/LogFileWriter.cs | 结构化日志文件写入 (Logs/{category}/yyyy-MM-dd/HH.log) |
 | MESFramework.Plugin/Modules/Module.Log/ | 日志模块（系统事件 + 运行时双流） |
 | docs/superpowers/specs/2026-06-16-theme-redesign.md | 主题重设计规格 |
 | docs/superpowers/plans/2026-06-16-theme-redesign.md | 实施计划 |
@@ -65,6 +66,7 @@ MESFramework/
 ## 最近提交 (2026-06-16)
 
 `
+4f42a80 feat: structured log file storage ? System/Task folders, daily dirs, hourly files; remove copy button from LogView
 029945b fix: restore UTF-8 encoding on RuntimeLogView.xaml, wrap clipboard copy in try-catch
 54b8c05 refactor: runtime log — remove copy button, Ctrl+C copies selected rows
 31636d3 fix: Host task logs tagged Task category; copy uses snapshot + try-catch
