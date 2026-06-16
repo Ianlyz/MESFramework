@@ -13,6 +13,9 @@ public class App : FrameworkBootstrapper
     {
         base.RegisterTypes(containerRegistry);
         containerRegistry.RegisterSingleton<ConfigSectionBase, GeneralSettings>();
+        containerRegistry.RegisterSingleton<ConfigSectionBase, CommunicationSettings>();
+        containerRegistry.RegisterSingleton<ConfigSectionBase, CollectionSettings>();
+        containerRegistry.RegisterSingleton<ConfigSectionBase, VisionSettings>();
     }
 
     protected override void RegisterTasks(ITaskManager taskManager, ILogService logService)
