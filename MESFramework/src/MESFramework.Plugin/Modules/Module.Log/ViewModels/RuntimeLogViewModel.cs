@@ -26,7 +26,6 @@ public class RuntimeLogViewModel : BindableBase
     }
 
     public DelegateCommand ClearCommand { get; }
-    public DelegateCommand CopyCommand { get; }
     public DelegateCommand SetFilterAllCommand { get; }
     public DelegateCommand SetFilterWarnCommand { get; }
     public DelegateCommand SetFilterErrorCommand { get; }
@@ -39,7 +38,6 @@ public class RuntimeLogViewModel : BindableBase
         FilteredEntries = CollectionViewSource.GetDefaultView(LogEntries);
 
         ClearCommand = new DelegateCommand(() => LogEntries.Clear());
-        CopyCommand = new DelegateCommand(OnCopy);
         SetFilterAllCommand = new DelegateCommand(() => ActiveFilter = "All");
         SetFilterWarnCommand = new DelegateCommand(() => ActiveFilter = "Warn");
         SetFilterErrorCommand = new DelegateCommand(() => ActiveFilter = "Error");
@@ -79,17 +77,5 @@ public class RuntimeLogViewModel : BindableBase
             _ => null
         };
         FilteredEntries.Refresh();
-    }
-
-    private void OnCopy()
-    {
-        try
-        {
-            var snapshot = FilteredEntries.Cast<LogEntryViewModel>().ToList();
-            var lines = snapshot.Select(e => $"[{e.Timestamp}] [{e.Level}] {e.Message}").ToList();
-            if (lines.Count > 0)
-                System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, lines));
-        }
-        catch { }
     }
 }

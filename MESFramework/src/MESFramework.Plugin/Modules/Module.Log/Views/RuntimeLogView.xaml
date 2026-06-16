@@ -16,7 +16,7 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <Button Content="全部" Command="{Binding SetFilterAllCommand}" Cursor="Hand" Padding="10,4" FontSize="11"
+                    <Button Content="鍏ㄩ儴" Command="{Binding SetFilterAllCommand}" Cursor="Hand" Padding="10,4" FontSize="11"
                             BorderThickness="0" Background="Transparent" Foreground="{StaticResource TextSecondaryBrush}">
                         <Button.Style>
                             <Style TargetType="Button">
@@ -29,7 +29,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button Content="警告" Command="{Binding SetFilterWarnCommand}" Cursor="Hand" Padding="10,4" FontSize="11"
+                    <Button Content="璀﹀憡" Command="{Binding SetFilterWarnCommand}" Cursor="Hand" Padding="10,4" FontSize="11"
                             BorderThickness="0" Background="Transparent" Foreground="{StaticResource TextSecondaryBrush}">
                         <Button.Style>
                             <Style TargetType="Button">
@@ -42,7 +42,7 @@
                             </Style>
                         </Button.Style>
                     </Button>
-                    <Button Content="错误" Command="{Binding SetFilterErrorCommand}" Cursor="Hand" Padding="10,4" FontSize="11"
+                    <Button Content="閿欒" Command="{Binding SetFilterErrorCommand}" Cursor="Hand" Padding="10,4" FontSize="11"
                             BorderThickness="0" Background="Transparent" Foreground="{StaticResource TextSecondaryBrush}">
                         <Button.Style>
                             <Style TargetType="Button">
@@ -58,10 +58,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                    <Button Content="清除" Command="{Binding ClearCommand}"
-                            Foreground="{StaticResource TextSecondaryBrush}" Background="Transparent" BorderThickness="0"
-                            FontSize="11" Cursor="Hand" Padding="8,4" />
-                    <Button Content="复制" Command="{Binding CopyCommand}"
+                    <Button Content="娓呴櫎" Command="{Binding ClearCommand}"
                             Foreground="{StaticResource TextSecondaryBrush}" Background="Transparent" BorderThickness="0"
                             FontSize="11" Cursor="Hand" Padding="8,4" />
                 </StackPanel>
@@ -72,7 +69,8 @@
                   Background="{StaticResource BackgroundBrush}" BorderThickness="0"
                   ScrollViewer.HorizontalScrollBarVisibility="Auto"
                   VirtualizingPanel.IsVirtualizing="True"
-                  SelectionMode="Extended">
+                  SelectionMode="Extended"
+                  KeyDown="LogListView_KeyDown">
             <ListView.ItemTemplate>
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal" Margin="4,1">
