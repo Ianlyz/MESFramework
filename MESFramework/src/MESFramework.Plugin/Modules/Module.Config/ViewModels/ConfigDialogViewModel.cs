@@ -247,7 +247,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 if (sectionMap.TryGetValue(tabName, out var sec))
                 {
                     foreach (var si in sec.GetItems())
-                        sectionItemNames.Add(si.DisplayName);
+                        sectionItemNames.Add(si.Key);
                 }
                 foreach (var kvp in customDict)
                 {
@@ -543,7 +543,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         var dict = config.CustomSettings[section.SectionName];
         foreach (var item in section.GetItems())
         {
-            dict[item.DisplayName] = item.StringValue;
+            dict[item.Key] = item.StringValue;
         }
     }
 }
