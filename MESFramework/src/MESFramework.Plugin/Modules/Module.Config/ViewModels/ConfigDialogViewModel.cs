@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Reflection;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Unicode;
 using System.Windows;
 using Prism.Commands;
 using Prism.Mvvm;
@@ -10,6 +12,7 @@ using MESFramework.Core.Attributes;
 using MESFramework.Core.Enums;
 using MESFramework.Core.Interfaces;
 using MESFramework.Core.Models;
+using MESFramework.Module.Config.Views;
 
 namespace MESFramework.Module.Config.ViewModels;
 
@@ -24,6 +27,13 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private SystemConfig _config = null!;
     private string _configBefore = "";
     private Dictionary<string, string> _propDisplayNames = new();
+    private readonly Dictionary<string, ConfigSectionBase> _sectionInstances = new();
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+        WriteIndented = true
+    };
 
     public string Title => "配置页面";
     public string CurrentUserRole => _authService.CurrentUser?.Role.ToString() ?? "未登录";
@@ -40,6 +50,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
 
     public DelegateCommand SaveCommand { get; }
     public DelegateCommand CloseCommand { get; }
+    public DelegateCommand<ConfigItemViewModel?> OpenCollectionEditorCommand { get; }
 
     public event Action<IDialogResult>? RequestClose;
 
@@ -58,6 +69,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
 
         SaveCommand = new DelegateCommand(OnSave);
         CloseCommand = new DelegateCommand(OnClose);
+        OpenCollectionEditorCommand = new DelegateCommand<ConfigItemViewModel?>(OnOpenCollectionEditor);
 
         _authService.UserChanged += (s, e) =>
         {
@@ -111,6 +123,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private void BuildTabs()
     {
         Tabs.Clear();
+        _sectionInstances.Clear();
 
         var props = typeof(SystemConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance);
         var groupedProps = new Dictionary<string, List<PropertyInfo>>();
@@ -123,19 +136,20 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             groupedProps[attr.Group].Add(prop);
         }
 
-        // ?? ConfigSectionBase ????????? tab?
         var sectionMap = new Dictionary<string, ConfigSectionBase>();
         foreach (var section in _configSections)
         {
             if (!NonExtensibleTabs.Contains(section.SectionName))
+            {
                 sectionMap[section.SectionName] = section;
+                _sectionInstances[section.SectionName] = section;
+            }
         }
 
         foreach (var tabName in TabOrder)
         {
             var tab = new ConfigTabViewModel { TabName = tabName };
 
-            // 1) SystemConfig ??
             if (groupedProps.TryGetValue(tabName, out var tabProps))
             {
                 foreach (var prop in tabProps.OrderBy(p => p.GetCustomAttribute<ConfigItemAttribute>()!.Order))
@@ -149,7 +163,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 }
             }
 
-            // 2) ??????????
             if (sectionMap.TryGetValue(tabName, out var section))
             {
                 foreach (var si in section.GetItems().OrderBy(si => si.Order))
@@ -163,7 +176,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                             si.StringValue = v?.ToString() ?? "";
                             si.OriginalValue = instance.GetType().GetProperty(si.Key)?.GetValue(instance);
                         });
-                    // Enum types get ComboBox items from enum values
                     if (si.ValueType.IsEnum)
                     {
                         foreach (var enumVal in Enum.GetValues(si.ValueType))
@@ -182,7 +194,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 }
             }
 
-            // 3) CustomSettings
             if (_config.CustomSettings.TryGetValue(tabName, out var customDict))
             {
                 foreach (var kvp in customDict)
@@ -222,9 +233,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             };
         }
 
-        // Enum ? ComboBox (handled in caller)
-
-        // ComboBox for SystemConfig (navigation)
         if (controlType == ConfigControlType.ComboBox)
         {
             foreach (var nav in _navService.Items)
@@ -237,7 +245,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
             };
         }
 
-        // NavigationOrder
         if (controlType == ConfigControlType.NavigationOrder)
         {
             item.OpenOrderCommand = new DelegateCommand(() =>
@@ -255,6 +262,65 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         }
 
         return item;
+    }
+
+    private void OnOpenCollectionEditor(ConfigItemViewModel? item)
+    {
+        if (item == null || !item.IsJsonType) return;
+
+        // Find the section instance and its ConfigSectionItem for this item
+        string? tabName = SelectedTab?.TabName;
+        if (tabName == null) return;
+
+        // Try to find the original value from section instances
+        object? currentValue = null;
+        if (_sectionInstances.TryGetValue(tabName, out var section))
+        {
+            foreach (var si in section.GetItems())
+            {
+                if (si.DisplayName == item.DisplayName)
+                {
+                    currentValue = si.OriginalValue ?? section.GetType()
+                        .GetProperty(si.Key, BindingFlags.Public | BindingFlags.Instance)
+                        ?.GetValue(section);
+                    break;
+                }
+            }
+        }
+
+        // Determine element type for list
+        Type editorType = item.ValueType;
+        if (typeof(IList).IsAssignableFrom(editorType) || (editorType.IsGenericType && editorType.GetGenericTypeDefinition() == typeof(List<>)))
+        {
+            currentValue ??= Activator.CreateInstance(editorType);
+        }
+        else
+        {
+            currentValue ??= Activator.CreateInstance(editorType);
+        }
+
+        var editor = new CollectionEditorWindow(item.DisplayName, editorType, currentValue);
+        editor.Owner = Application.Current.MainWindow;
+        if (editor.ShowDialog() == true && editor.Result != null)
+        {
+            var json = JsonSerializer.Serialize(editor.Result, JsonOptions);
+            item.Value = json;
+
+            // Write back to the section instance
+            if (_sectionInstances.TryGetValue(tabName, out var sec))
+            {
+                foreach (var si in sec.GetItems())
+                {
+                    if (si.DisplayName == item.DisplayName)
+                    {
+                        sec.SetPropertyValue(si.Key, editor.Result);
+                        si.StringValue = json;
+                        si.OriginalValue = editor.Result;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     private static object? ConvertValue(string? text, Type targetType)
@@ -377,7 +443,6 @@ public class ConfigItemViewModel : BindableBase
 
     public bool HasDescription => !string.IsNullOrWhiteSpace(Description);
 
-    // Auto-detect control type from ValueType
     public bool IsStringType => ControlType == ConfigControlType.Auto && !ValueType.IsEnum && ValueType == typeof(string);
     public bool IsNumericType => ControlType == ConfigControlType.Auto && !ValueType.IsEnum &&
         (ValueType == typeof(int) || ValueType == typeof(double) || ValueType == typeof(float));
@@ -392,6 +457,8 @@ public class ConfigItemViewModel : BindableBase
     public bool IsComboBoxType => ControlType == ConfigControlType.ComboBox;
     public bool IsNavigationOrderType => ControlType == ConfigControlType.NavigationOrder;
     public bool IsJsonType => IsListType || IsComplexType;
+
+    public string CollectionLabel => IsListType ? "编辑列表" : "编辑";
 
     public ObservableCollection<ComboBoxOption> ComboBoxItems { get; } = new();
 

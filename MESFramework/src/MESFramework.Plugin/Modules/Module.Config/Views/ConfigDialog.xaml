@@ -115,13 +115,6 @@
                                                                   IsEnabled="{Binding IsEditable}"
                                                                   Visibility="{Binding IsComboBoxType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                   Height="26" FontSize="12" />
-                                                        <!-- JSON (List / Complex) -->
-                                                        <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                                                                 IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
-                                                                 Visibility="{Binding IsJsonType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
-                                                                 Height="26" FontSize="12" FontFamily="Consolas"
-                                                                 Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
-                                                                 BorderBrush="{StaticResource BorderBrush}" />
                                                         <!-- Nav order -->
                                                         <Button Content="⚙ 调节排序"
                                                                 Command="{Binding OpenOrderCommand}"
@@ -130,6 +123,20 @@
                                                                 Height="26" FontSize="12" Cursor="Hand"
                                                                 HorizontalAlignment="Left" Padding="8,0" Foreground="{StaticResource TextBrush}"
                                                                 Style="{StaticResource SecondaryButtonStyle}" />
+                                                        <!-- List / Complex: edit button -->
+                                                        <Button IsEnabled="{Binding IsEditable}"
+                                                                Visibility="{Binding IsJsonType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
+                                                                Height="26" FontSize="12" Cursor="Hand"
+                                                                HorizontalAlignment="Left" Padding="12,0"
+                                                                Foreground="{StaticResource AccentBrush}" Background="Transparent"
+                                                                BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                                                                Command="{Binding DataContext.OpenCollectionEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="✏" FontSize="14" Margin="0,0,4,0" />
+                                                                <TextBlock Text="{Binding CollectionLabel}" VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Button>
                                                     </Grid>
                                                 </Grid>
                                             </Border>

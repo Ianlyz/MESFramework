@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Reflection;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Unicode;
 using MESFramework.Core.Attributes;
 using MESFramework.Core.Enums;
 
@@ -13,6 +15,12 @@ namespace MESFramework.Core.Interfaces;
 /// </summary>
 public abstract class ConfigSectionBase
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
+        WriteIndented = true
+    };
+
     /// <summary>??????? Tab ??</summary>
     public abstract string SectionName { get; }
 
@@ -98,9 +106,9 @@ public abstract class ConfigSectionBase
         if (type.IsEnum) return value.ToString() ?? "";
         if (type == typeof(string)) return value.ToString() ?? "";
         if (typeof(IList).IsAssignableFrom(type) || (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>)))
-            return JsonSerializer.Serialize(value);
+            return JsonSerializer.Serialize(value, JsonOptions);
         if (type.IsClass && type != typeof(string))
-            return JsonSerializer.Serialize(value);
+            return JsonSerializer.Serialize(value, JsonOptions);
         return value.ToString() ?? "";
     }
 }
