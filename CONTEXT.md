@@ -66,6 +66,7 @@ MESFramework/
 ## 最近提交 (2026-06-16)
 
 `
+e509fee refactor: consolidate Core/Infrastructure/Shell/Modules into single Plugin project
 a72821c feat: ConfigSectionBase property-driven — auto-reflect [ConfigItem] props, support Enum/List/Complex
 c0790d0 refactor: ConfigSectionBase abstract class — Host Models/ inherit; 基本/系统 non-extensible
 c8253c5 fix: TabControl header — explicit Header binding in ItemContainerStyle
