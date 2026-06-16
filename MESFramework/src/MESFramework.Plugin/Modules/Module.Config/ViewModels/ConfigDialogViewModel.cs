@@ -20,6 +20,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     private readonly ILogService _logService;
     private SystemConfig _config = null!;
     private string _configBefore = "";
+    private Dictionary<string, string> _propDisplayNames = new();
 
     public string Title => "系统配置";
     public string CurrentUserRole => _authService.CurrentUser?.Role.ToString() ?? "未登录";
@@ -63,7 +64,19 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
     {
         _config = _configService.GetConfig();
         _configBefore = JsonSerializer.Serialize(_config);
+        BuildDisplayNameMap();
         BuildConfigUI();
+    }
+
+    private void BuildDisplayNameMap()
+    {
+        _propDisplayNames.Clear();
+        foreach (var prop in typeof(SystemConfig).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            var attr = prop.GetCustomAttribute<ConfigItemAttribute>();
+            if (attr != null)
+                _propDisplayNames[prop.Name] = attr.DisplayName;
+        }
     }
 
     private void BuildConfigUI()
@@ -163,7 +176,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         _configService.SaveConfig(_config);
         var changes = DiffConfig(_configBefore, JsonSerializer.Serialize(_config));
         var user = _authService.CurrentUser?.Username ?? "未知";
-        _logService.Info($"用户 [{user}] 修改了配置: {changes}");
+        _logService.Info($"用户 [{user}] 变更了配置：{changes}");
         MessageBox.Show("配置已保存", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -197,7 +210,10 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
                 var beforeVal = beforeDict.TryGetValue(key, out var b) ? b.ToString() : "(新)";
                 var afterVal = afterDict[key].ToString();
                 if (beforeVal != afterVal)
-                    changes.Add($"{key}: {beforeVal} -> {afterVal}");
+                {
+                    var displayName = _propDisplayNames.TryGetValue(key, out var dn) ? dn : key;
+                    changes.Add($"{displayName}：{beforeVal} -> {afterVal}");
+                }
             }
             return changes.Count > 0 ? string.Join("; ", changes) : "(无变更)";
         }
@@ -207,7 +223,6 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         }
     }
 }
-
 public class ConfigGroupViewModel
 {
     public string GroupName { get; set; } = "";
