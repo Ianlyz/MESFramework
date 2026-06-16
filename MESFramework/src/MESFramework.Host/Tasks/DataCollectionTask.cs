@@ -5,9 +5,6 @@ using MESFramework.Core.Models;
 namespace MESFramework.Host.Tasks;
 using MESFramework.Infrastructure.Tasks;
 
-/// <summary>
-/// 示例任务2：传感器数据采集
-/// </summary>
 public class DataCollectionTask : EnumTaskModuleBase<DataCollectionTask.StepId>
 {
     public enum StepId
@@ -19,19 +16,36 @@ public class DataCollectionTask : EnumTaskModuleBase<DataCollectionTask.StepId>
         [Description("存储结果")]      Save = 4
     }
 
+    private readonly IConfigurationService _configService;
     private int _round;
 
-    public DataCollectionTask(ILogService logger) : base("传感器采集", logger) { }
+    public DataCollectionTask(ILogService logger, IConfigurationService configService)
+        : base("传感器采集", logger)
+    {
+        _configService = configService;
+    }
 
     protected override async Task<StepResult> ExecuteStepAsync(StepId step, CancellationToken ct)
     {
+        var config = _configService.GetConfig();
+
         switch (step)
         {
             case StepId.Initialize:
                 Logger.Info(category: "Task", message: "[数据采集] 初始化 ADC 采集卡...");
+                Logger.Info(category: "Task", message: $"[数据采集] 读取配置 — 采集周期: {config.DataCollectionCycle}ms, 重试次数: {config.MaxRetryCount}");
+
+                // 示例：读取自定义配置
+                if (config.CustomSettings.TryGetValue("采集设置", out var custom))
+                {
+                    foreach (var (key, val) in custom)
+                        Logger.Debug(category: "Task", message: $"[数据采集] 自定义参数 [{key}] = {val}");
+                }
+
                 await Task.Delay(500, ct);
                 Logger.Info(category: "Task", message: "[数据采集] 初始化完成，通道数: 8");
                 return StepResult.Ok();
+
             case StepId.Calibrate:
                 Logger.Debug(category: "Task", message: "[数据采集] CH0-CH3 校准...");
                 await Task.Delay(400, ct);
@@ -39,6 +53,7 @@ public class DataCollectionTask : EnumTaskModuleBase<DataCollectionTask.StepId>
                 await Task.Delay(300, ct);
                 Logger.Info(category: "Task", message: "[数据采集] 校准完毕，误差 < 0.1%");
                 return StepResult.Ok();
+
             case StepId.Collect:
                 _round++;
                 var random = new Random();
@@ -46,8 +61,9 @@ public class DataCollectionTask : EnumTaskModuleBase<DataCollectionTask.StepId>
                     .Select(ch => (random.NextDouble() * 5.0).ToString("F3"))
                     .ToArray();
                 Logger.Info(category: "Task", message: $"[数据采集] 第 {_round} 轮: [{string.Join(", ", values)}] V");
-                await Task.Delay(700, ct);
+                await Task.Delay(config.DataCollectionCycle, ct);
                 return StepResult.Ok();
+
             case StepId.Analyze:
                 Logger.Debug(category: "Task", message: "[数据采集] 计算统计指标...");
                 await Task.Delay(300, ct);
@@ -58,12 +74,14 @@ public class DataCollectionTask : EnumTaskModuleBase<DataCollectionTask.StepId>
                     return StepResult.JumpTo((int)StepId.Save);
                 }
                 return StepResult.JumpTo((int)StepId.Collect);
+
             case StepId.Save:
                 Logger.Debug(category: "Task", message: "[数据采集] 写入数据库...");
                 await Task.Delay(200, ct);
                 Logger.Info(category: "Task", message: $"[数据采集] {_round} 轮数据已存储");
                 _round = 0;
                 return StepResult.Fail();
+
             default:
                 return StepResult.Ok();
         }

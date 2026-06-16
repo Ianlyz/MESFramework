@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -8,6 +8,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\MESFramework.Core\MESFramework.Core.csproj" />
     <PackageReference Include="Prism.DryIoc" Version="8.1.97" />
     <PackageReference Include="HslCommunication" Version="6.2.4" />
     <PackageReference Include="log4net" Version="2.0.17" />

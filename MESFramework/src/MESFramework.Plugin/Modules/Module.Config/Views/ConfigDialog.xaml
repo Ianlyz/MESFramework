@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:MESFramework.Module.Config.ViewModels"
         xmlns:conv="clr-namespace:MESFramework.Module.Config.Converters"
-        Width="650" Height="500">
+        Width="720" Height="560">
 
     <Border Background="{StaticResource BackgroundBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
         <Grid>
@@ -13,73 +13,155 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
+            <!-- Title bar -->
             <Border Grid.Row="0" Background="{StaticResource PrimaryBrush}">
                 <Grid Margin="16,0">
-                    <TextBlock Text="系统配置" Foreground="White" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="配置页面" Foreground="White" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding CurrentUserRole}" Foreground="#94A3B8" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" />
                 </Grid>
             </Border>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="16,12">
-                <ItemsControl ItemsSource="{Binding ConfigGroups}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Margin="0,0,0,16">
-                                <TextBlock Text="{Binding GroupName}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8" />
-                                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,8">
-                                    <ItemsControl ItemsSource="{Binding Items}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type vm:ConfigItemViewModel}">
-                                                <Grid Margin="0,4">
+            <!-- Tab control -->
+            <TabControl Grid.Row="1" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+                        Background="{StaticResource BackgroundBrush}" BorderThickness="0"
+                        Padding="0" Margin="0">
+                <TabControl.Resources>
+                    <Style TargetType="TabItem">
+                        <Setter Property="FontSize" Value="12" />
+                        <Setter Property="Padding" Value="16,8" />
+                        <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                        <Setter Property="BorderThickness" Value="0" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="TabItem">
+                                    <Border x:Name="border" Background="{TemplateBinding Background}"
+                                            BorderBrush="Transparent" BorderThickness="0,0,0,2"
+                                            Padding="{TemplateBinding Padding}" Cursor="Hand">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{TemplateBinding Header}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="border" Property="Background" Value="{StaticResource BackgroundBrush}" />
+                                            <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </TabControl.Resources>
+
+                <TabControl.ContentTemplate>
+                    <DataTemplate DataType="{x:Type vm:ConfigTabViewModel}">
+                        <Grid Margin="16,12">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:ConfigItemViewModel}">
+                                            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                                    BorderThickness="1" Padding="10,6" Margin="0,0,0,4">
+                                                <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="160" />
+                                                        <ColumnDefinition Width="150" />
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
 
-                                                    <TextBlock Grid.Column="0" Text="{Binding DisplayName}" Foreground="{StaticResource TextBrush}" FontSize="12" VerticalAlignment="Center" />
+                                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}" Foreground="{StaticResource TextBrush}" FontSize="12"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   FontSize="9" VerticalAlignment="Center" Margin="4,0,0,0"
+                                                                   Visibility="{Binding HasDescription, Converter={x:Static conv:BoolToVisConverter.Instance}}" />
+                                                    </StackPanel>
 
-                                                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                                                    <Grid Grid.Column="1" VerticalAlignment="Center" Margin="8,0">
+                                                        <!-- String input -->
                                                         <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
                                                                  IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
                                                                  Visibility="{Binding IsStringType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
-                                                                 Height="28" FontSize="12" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" />
+                                                                 Height="26" FontSize="12"
+                                                                 Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+                                                                 BorderBrush="{StaticResource BorderBrush}" />
+                                                        <!-- Numeric input -->
                                                         <TextBox Text="{Binding StringValue, UpdateSourceTrigger=PropertyChanged}"
                                                                  IsReadOnly="{Binding IsEditable, Converter={x:Static conv:InvertBoolConverter.Instance}}"
                                                                  Visibility="{Binding IsNumericType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
-                                                                 Height="28" FontSize="12" Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}" BorderBrush="{StaticResource BorderBrush}" />
+                                                                 Height="26" FontSize="12"
+                                                                 Background="{StaticResource BackgroundBrush}" Foreground="{StaticResource TextBrush}"
+                                                                 BorderBrush="{StaticResource BorderBrush}" />
+                                                        <!-- Bool toggle -->
                                                         <CheckBox IsChecked="{Binding BoolValue}" IsEnabled="{Binding IsEditable}"
                                                                   Visibility="{Binding IsBoolType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
                                                                   Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-
+                                                        <!-- Combo -->
                                                         <ComboBox ItemsSource="{Binding ComboBoxItems}"
                                                                   SelectedValue="{Binding SelectedComboBoxKey}"
                                                                   SelectedValuePath="Key" DisplayMemberPath="Display"
                                                                   IsEnabled="{Binding IsEditable}"
                                                                   Visibility="{Binding IsComboBoxType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
-                                                                  Height="28" FontSize="12" />
-
-                                                        <Button Content="&#x2699; 调节排序"
+                                                                  Height="26" FontSize="12" />
+                                                        <!-- Nav order button -->
+                                                        <Button Content="⚙ 调节排序"
                                                                 Command="{Binding OpenOrderCommand}"
                                                                 IsEnabled="{Binding IsEditable}"
                                                                 Visibility="{Binding IsNavigationOrderType, Converter={x:Static conv:BoolToVisConverter.Instance}}"
-                                                                Height="28" FontSize="12" Cursor="Hand"
+                                                                Height="26" FontSize="12" Cursor="Hand"
                                                                 HorizontalAlignment="Left" Padding="8,0" Foreground="{StaticResource TextBrush}"
                                                                 Style="{StaticResource SecondaryButtonStyle}" />
                                                     </Grid>
 
-                                                    <TextBlock Grid.Column="2" Text="{Binding PermissionLabel}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="10" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                    <!-- Delete button for custom items -->
+                                                    <Button Grid.Column="2"
+                                                            Content="✕"
+                                                            Visibility="{Binding IsCustom, Converter={x:Static conv:BoolToVisConverter.Instance}}"
+                                                            IsEnabled="{Binding IsEditable}"
+                                                            Command="{Binding DataContext.DeleteCustomItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Background="Transparent" Foreground="{StaticResource ErrorBrush}"
+                                                            BorderThickness="0" Cursor="Hand" FontSize="14"
+                                                            Width="24" Height="24" ToolTip="删除" />
                                                 </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Border>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
 
+                            <!-- Add button row -->
+                            <Border Grid.Row="1" Margin="0,8,0,0"
+                                    Visibility="{Binding CanAdd, Converter={x:Static conv:BoolToVisConverter.Instance}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="1" Content="+ 新增参数"
+                                            Command="{Binding DataContext.AddCustomItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            FontSize="11" Padding="12,4" Cursor="Hand"
+                                            Visibility="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=UserControl},
+                                                         Converter={x:Static conv:BoolToVisConverter.Instance}}" />
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </TabControl.ContentTemplate>
+            </TabControl>
+
+            <!-- Bottom buttons -->
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,12">
                 <Button Content="保存" Style="{StaticResource PrimaryActionButtonStyle}"
                         Command="{Binding SaveCommand}" IsEnabled="{Binding CanEdit}" />

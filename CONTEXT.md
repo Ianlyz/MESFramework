@@ -66,6 +66,7 @@ MESFramework/
 ## 最近提交 (2026-06-16)
 
 `
+a09e0e0 feat: config page redesign ? tabs, extensible sections, Host entity integration
 2af4458 fix: maximized window respects taskbar ? clamp WM_GETMINMAXINFO to working area
 4f42a80 feat: structured log file storage ? System/Task folders, daily dirs, hourly files; remove copy button from LogView
 029945b fix: restore UTF-8 encoding on RuntimeLogView.xaml, wrap clipboard copy in try-catch
