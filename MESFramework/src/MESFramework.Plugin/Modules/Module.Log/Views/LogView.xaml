@@ -10,9 +10,6 @@
         <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,6">
             <Grid>
                 <TextBlock Text="系统事件" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
-                <Button Content="复制" Command="{Binding CopyCommand}" HorizontalAlignment="Right"
-                        Foreground="{StaticResource TextSecondaryBrush}" Background="Transparent" BorderThickness="0"
-                        FontSize="11" Cursor="Hand" Padding="8,4" />
             </Grid>
         </Border>
 
