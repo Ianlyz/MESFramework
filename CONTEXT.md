@@ -59,6 +59,7 @@ MESFramework/
 ## æœ€è¿‘æäº?(2026-06-16)
 
 ```
+029945b fix: restore UTF-8 encoding on RuntimeLogView.xaml, wrap clipboard copy in try-catch
 54b8c05 refactor: runtime log ¡ª remove copy button, Ctrl+C copies selected rows
 31636d3 fix: Host task logs tagged Task category; copy uses snapshot + try-catch
 f1ccc71 feat: log filter tabs (All/Warn/Error), auto-scroll, copy to clipboard
