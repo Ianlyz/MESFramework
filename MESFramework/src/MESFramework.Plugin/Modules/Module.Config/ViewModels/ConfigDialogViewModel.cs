@@ -176,7 +176,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         _configService.SaveConfig(_config);
         var changes = DiffConfig(_configBefore, JsonSerializer.Serialize(_config));
         var user = _authService.CurrentUser?.Username ?? "未知";
-        _logService.Info($"用户 [{user}] 变更了配置：{changes}");
+        _logService.Warn($"用户 [{user}] 变更了配置 >> {changes}");
         MessageBox.Show("配置已保存", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -186,7 +186,7 @@ public class ConfigDialogViewModel : BindableBase, IDialogAware
         if (result == MessageBoxResult.Yes)
         {
             var user = _authService.CurrentUser?.Username ?? "未知";
-            _logService.Info($"用户 [{user}] 重置了配置为默认值");
+            _logService.Warn($"用户 [{user}] 重置了配置为默认值");
             _configService.ResetToDefault();
             _config = _configService.GetConfig();
             _configBefore = JsonSerializer.Serialize(_config);

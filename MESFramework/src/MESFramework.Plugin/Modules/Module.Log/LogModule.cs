@@ -17,10 +17,15 @@ public class LogModule : IModule
     public void OnInitialized(IContainerProvider containerProvider)
     {
         _regionManager.RegisterViewWithRegion("LogRegion", typeof(RuntimeLogView));
+        // Eager-create both log VMs so they subscribe before any events fire
+        containerProvider.Resolve<ViewModels.LogViewModel>();
+        containerProvider.Resolve<ViewModels.RuntimeLogViewModel>();
     }
 
     public void RegisterTypes(IContainerRegistry containerRegistry)
     {
+        containerRegistry.RegisterSingleton<ViewModels.LogViewModel>();
+        containerRegistry.RegisterSingleton<ViewModels.RuntimeLogViewModel>();
         containerRegistry.RegisterForNavigation<LogView, ViewModels.LogViewModel>("SystemLogView");
         containerRegistry.Register<RuntimeLogView>();
     }
