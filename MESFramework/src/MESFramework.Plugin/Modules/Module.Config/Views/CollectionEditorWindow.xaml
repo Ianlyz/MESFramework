@@ -24,11 +24,12 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <ListBox ItemsSource="{Binding Items}"
+                     SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
                      Background="{StaticResource BackgroundBrush}" BorderBrush="{StaticResource BorderBrush}"
                      HorizontalContentAlignment="Stretch">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Grid Margin="2,1">
+                        <Grid Margin="2,1" PreviewMouseLeftButtonDown="ListItem_PreviewMouseLeftButtonDown">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />

@@ -55,9 +55,28 @@
                             </Style>
                         </Button.Style>
                     </Button>
+                    <Button Content="致命" Command="{Binding SetFilterFatalCommand}" Cursor="Hand" Padding="10,4" FontSize="11"
+                            BorderThickness="0" Background="Transparent" Foreground="{StaticResource TextSecondaryBrush}">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveFilter}" Value="Fatal">
+                                        <Setter Property="Foreground" Value="#7F1D1D" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button Content="打开日志路径" Command="{Binding OpenLogPathCommand}"
+                            Foreground="{StaticResource TextSecondaryBrush}" Background="Transparent" BorderThickness="0"
+                            FontSize="11" Cursor="Hand" Padding="8,4" />
+                    <Button Content="全屏" Command="{Binding OpenFullScreenCommand}"
+                            Foreground="{StaticResource TextSecondaryBrush}" Background="Transparent" BorderThickness="0"
+                            FontSize="11" Cursor="Hand" Padding="8,4" />
                     <Button Content="清除" Command="{Binding ClearCommand}"
                             Foreground="{StaticResource TextSecondaryBrush}" Background="Transparent" BorderThickness="0"
                             FontSize="11" Cursor="Hand" Padding="8,4" />

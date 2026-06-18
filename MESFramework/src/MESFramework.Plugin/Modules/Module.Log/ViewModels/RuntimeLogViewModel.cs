@@ -6,6 +6,8 @@ using System.Windows.Threading;
 using Prism.Commands;
 using Prism.Mvvm;
 using MESFramework.Core.Interfaces;
+using MESFramework.Core.Models;
+using MESFramework.Module.Log.Views;
 
 namespace MESFramework.Module.Log.ViewModels;
 
@@ -29,6 +31,9 @@ public class RuntimeLogViewModel : BindableBase
     public DelegateCommand SetFilterAllCommand { get; }
     public DelegateCommand SetFilterWarnCommand { get; }
     public DelegateCommand SetFilterErrorCommand { get; }
+    public DelegateCommand SetFilterFatalCommand { get; }
+    public DelegateCommand OpenLogPathCommand { get; }
+    public DelegateCommand OpenFullScreenCommand { get; }
 
     public RuntimeLogViewModel(ILogService logService)
     {
@@ -41,13 +46,28 @@ public class RuntimeLogViewModel : BindableBase
         SetFilterAllCommand = new DelegateCommand(() => ActiveFilter = "All");
         SetFilterWarnCommand = new DelegateCommand(() => ActiveFilter = "Warn");
         SetFilterErrorCommand = new DelegateCommand(() => ActiveFilter = "Error");
+        SetFilterFatalCommand = new DelegateCommand(() => ActiveFilter = "Fatal");
+        OpenLogPathCommand = new DelegateCommand(() =>
+            LogPathLauncher.Open(_logService.GetLogDirectory(LogCategories.Task)));
+        OpenFullScreenCommand = new DelegateCommand(OpenFullScreen);
 
         _logService.LogReceived += OnLogReceived;
+        ApplyFilter();
+    }
+
+    private void OpenFullScreen()
+    {
+        var window = new RuntimeLogFullScreenWindow
+        {
+            DataContext = this
+        };
+        window.Show();
+        window.Activate();
     }
 
     private void OnLogReceived(object? sender, LogMessageEventArgs e)
     {
-        if (e.Category != "Task") return;
+        if (e.Level != "FATAL" && e.Category != LogCategories.Task) return;
 
         if (_dispatcher.CheckAccess())
             AddEntry(e);
@@ -73,8 +93,9 @@ public class RuntimeLogViewModel : BindableBase
         FilteredEntries.Filter = ActiveFilter switch
         {
             "Warn" => o => ((LogEntryViewModel)o).Level == "WARN",
-            "Error" => o => ((LogEntryViewModel)o).Level is "ERROR" or "FATAL",
-            _ => null
+            "Error" => o => ((LogEntryViewModel)o).Level == "ERROR",
+            "Fatal" => o => ((LogEntryViewModel)o).Level == "FATAL",
+            _ => o => ((LogEntryViewModel)o).Level != "FATAL"
         };
         FilteredEntries.Refresh();
     }

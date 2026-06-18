@@ -1,4 +1,5 @@
 using MESFramework.Core.Interfaces;
+using MESFramework.Core.Models;
 using log4net;
 using log4net.Config;
 using System.Reflection;
@@ -32,28 +33,28 @@ public class Log4NetService : ILogService, IDisposable
         _fileWriter = new LogFileWriter(AppDomain.CurrentDomain.BaseDirectory);
     }
 
-    public void Debug(string message, string category = "System")
+    public void Debug(string message, string category = LogCategories.System)
     {
         _logger.Debug(message);
         _fileWriter.Write(DateTime.Now, "DEBUG", message, category);
         RaiseLog("DEBUG", message, category);
     }
 
-    public void Info(string message, string category = "System")
+    public void Info(string message, string category = LogCategories.System)
     {
         _logger.Info(message);
         _fileWriter.Write(DateTime.Now, "INFO", message, category);
         RaiseLog("INFO", message, category);
     }
 
-    public void Warn(string message, string category = "System")
+    public void Warn(string message, string category = LogCategories.System)
     {
         _logger.Warn(message);
         _fileWriter.Write(DateTime.Now, "WARN", message, category);
         RaiseLog("WARN", message, category);
     }
 
-    public void Error(string message, Exception? ex = null, string category = "System")
+    public void Error(string message, Exception? ex = null, string category = LogCategories.System)
     {
         if (ex != null)
             _logger.Error(message, ex);
@@ -63,15 +64,21 @@ public class Log4NetService : ILogService, IDisposable
         RaiseLog("ERROR", message, category);
     }
 
-    public void Fatal(string message, Exception? ex = null, string category = "System")
+    public void Fatal(string message, Exception? ex = null, string category = LogCategories.System)
     {
         if (ex != null)
             _logger.Fatal(message, ex);
         else
             _logger.Fatal(message);
-        _fileWriter.Write(DateTime.Now, "FATAL", message, category);
-        RaiseLog("FATAL", message, category);
+
+        var detailMessage = ex == null
+            ? message
+            : $"{message}{Environment.NewLine}{ex}";
+        _fileWriter.Write(DateTime.Now, "FATAL", detailMessage, category);
+        RaiseLog("FATAL", detailMessage, category);
     }
+
+    public string GetLogDirectory(string category = "") => _fileWriter.GetLogDirectory(category);
 
     private void RaiseLog(string level, string message, string category)
     {

@@ -217,9 +217,26 @@ public partial class CollectionEditorWindow : Window
 
     private void RemoveButton_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedItem != null)
-            Items.Remove(SelectedItem);
+        if (SelectedItem == null) return;
+
+        var removedIndex = Items.IndexOf(SelectedItem);
+        Items.Remove(SelectedItem);
         Reindex();
+
+        if (Items.Count == 0)
+        {
+            SelectedItem = null;
+            return;
+        }
+
+        var nextIndex = Math.Min(removedIndex, Items.Count - 1);
+        SelectedItem = Items[nextIndex];
+    }
+
+    private void ListItem_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: CollectionItem item })
+            SelectedItem = item;
     }
 
     private void Reindex()

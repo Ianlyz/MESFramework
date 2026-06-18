@@ -66,16 +66,23 @@
             </Grid>
 
             <!-- Toolbar -->
-            <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Border Grid.Row="1" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="176" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="8,5">
+                    <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" BorderBrush="#1E293B" BorderThickness="0,0,1,0">
+                    <Grid Margin="6,5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <Button Style="{StaticResource PrimaryActionButtonStyle}"
+                                Grid.Column="0"
+                                MinWidth="0"
+                                Margin="0,0,3,0"
                                 Command="{Binding StartAllCommand}"
                                 IsEnabled="{Binding IsStartEnabled}">
                             <StackPanel Orientation="Horizontal">
@@ -84,6 +91,9 @@
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource DangerButtonStyle}"
+                                Grid.Column="1"
+                                MinWidth="0"
+                                Margin="3,0,0,0"
                                 Command="{Binding StopAllCommand}"
                                 IsEnabled="{Binding IsStopEnabled}">
                             <StackPanel Orientation="Horizontal">
@@ -91,35 +101,50 @@
                                 <TextBlock Text="停止" />
                             </StackPanel>
                         </Button>
-                    </StackPanel>
+                    </Grid>
+                    </Border>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,5">
+                    <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}">
+                    <StackPanel Orientation="Horizontal" Margin="12,5,8,5">
                         <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding LoginCommand}">
                             <StackPanel Orientation="Horizontal">
-                                <Path Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="2" Data="M12,8 A4,4 0 1,0 12,16 A4,4 0 1,0 12,8 M4,22 C4,18 8,15 12,15 C16,15 20,18 20,22" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                <Border Width="22" Height="22" Background="#DBEAFE" CornerRadius="2" Margin="0,0,6,0">
+                                    <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                               Foreground="{StaticResource AccentBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                                 <TextBlock Text="登录" />
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding ConfigCommand}">
                             <StackPanel Orientation="Horizontal">
-                                <Path Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="2" Data="M12,14 A3,3 0 1,0 12,8 A3,3 0 1,0 12,14 M12,2 L12,5 M12,19 L12,22 M2,12 L5,12 M19,12 L22,12" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                <Border Width="22" Height="22" Background="#E2E8F0" CornerRadius="2" Margin="0,0,6,0">
+                                    <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                                 <TextBlock Text="配置" />
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding VisionCommand}">
                             <StackPanel Orientation="Horizontal">
-                                <Path Stroke="{StaticResource TextSecondaryBrush}" StrokeThickness="2" Data="M1,12 A5,5 0 1,0 9,12 A5,5 0 1,0 1,12 M23,12 A3,3 0 1,0 17,12 A3,3 0 1,0 23,12" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                <Border Width="22" Height="22" Background="#E0E7FF" CornerRadius="2" Margin="0,0,6,0">
+                                    <TextBlock Text="&#xE890;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                               Foreground="#4F46E5"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                                 <TextBlock Text="视觉配置" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
+                    </Border>
                 </Grid>
             </Border>
 
             <!-- Body -->
             <Grid Grid.Row="2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="176" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
@@ -132,39 +157,83 @@
                          ItemsSource="{Binding NavItems}"
                          SelectedItem="{Binding SelectedNavItem}"
                          Background="{StaticResource SidebarBrush}"
-                         BorderThickness="0"
+                         BorderBrush="#1E293B"
+                         BorderThickness="0,0,1,0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         Padding="0">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal" Margin="18,0">
-                                <TextBlock Text="{Binding Icon}" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <TextBlock Text="{Binding DisplayName}" FontSize="13" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         Padding="0,8,0,0">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
-                            <Setter Property="Padding" Value="0,14" />
-                            <Setter Property="Foreground" Value="#94A3B8" />
+                            <Setter Property="Height" Value="46" />
+                            <Setter Property="Margin" Value="7,3" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Foreground" Value="#CBD5E1" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="3,0,0,0" />
                             <Setter Property="Cursor" Value="Hand" />
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="border" Background="Transparent"
-                                                BorderBrush="Transparent" BorderThickness="2,0,0,0"
-                                                Padding="16,0" SnapsToDevicePixels="True">
-                                            <ContentPresenter />
+                                        <Border x:Name="ItemRoot"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{TemplateBinding BorderBrush}"
+                                                BorderThickness="{TemplateBinding BorderThickness}"
+                                                CornerRadius="2"
+                                                SnapsToDevicePixels="True">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="40" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border x:Name="IconBox"
+                                                        Grid.Column="0"
+                                                        Width="24" Height="24"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        Background="#111827"
+                                                        BorderBrush="#253044"
+                                                        BorderThickness="1"
+                                                        CornerRadius="2">
+                                                    <TextBlock x:Name="IconGlyph"
+                                                               Text="{Binding Icon}"
+                                                               FontFamily="Segoe MDL2 Assets"
+                                                               FontSize="12" 
+                                                               Foreground="#94A3B8"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center" />
+                                                </Border>
+
+                                                <TextBlock x:Name="TitleText"
+                                                           Grid.Column="1"
+                                                           Text="{Binding DisplayName}"
+                                                           FontFamily="Microsoft YaHei UI"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{TemplateBinding Foreground}"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,0,10,0" />
+                                            </Grid>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="border" Property="Background" Value="#1E293B" />
-                                                <Setter Property="Foreground" Value="#E2E8F0" />
+                                                <Setter TargetName="ItemRoot" Property="Background" Value="#1E293B" />
+                                                <Setter TargetName="IconBox" Property="Background" Value="#253044" />
+                                                <Setter TargetName="IconBox" Property="BorderBrush" Value="#334155" />
+                                                <Setter TargetName="IconGlyph" Property="Foreground" Value="#E2E8F0" />
+                                                <Setter Property="Foreground" Value="#F8FAFC" />
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="border" Property="Background" Value="#1E3A5F" />
-                                                <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="ItemRoot" Property="Background" Value="#1E3A5F" />
+                                                <Setter TargetName="ItemRoot" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="IconBox" Property="Background" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="IconBox" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="IconGlyph" Property="Foreground" Value="White" />
                                                 <Setter Property="Foreground" Value="White" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>

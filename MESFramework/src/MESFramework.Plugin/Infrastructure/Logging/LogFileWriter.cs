@@ -18,6 +18,16 @@ public class LogFileWriter : IDisposable
         _baseDir = baseDir;
     }
 
+    public string GetLogDirectory(string category = "")
+    {
+        var path = string.IsNullOrWhiteSpace(category)
+            ? Path.Combine(_baseDir, "Logs")
+            : Path.Combine(_baseDir, "Logs", category);
+
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
     public void Write(DateTime timestamp, string level, string message, string category)
     {
         var expectedPath = GetFilePath(timestamp, category);
@@ -47,7 +57,7 @@ public class LogFileWriter : IDisposable
     {
         var dateDir = timestamp.ToString("yyyy-MM-dd");
         var hourFile = timestamp.ToString("HH") + ".log";
-        return Path.Combine(_baseDir, "Logs", category, dateDir, hourFile);
+        return Path.Combine(GetLogDirectory(category), dateDir, hourFile);
     }
 
     public void Dispose()

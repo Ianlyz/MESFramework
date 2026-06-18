@@ -47,4 +47,22 @@ public class StorageConfig
 
     [ConfigItem(DisplayName = "最大文件大小", Order = 3)]
     public int MaxFileSizeMB { get; set; } = 500;
+
+    [ConfigItem(DisplayName = "测试test", Order = 4)]
+    public StorageConfig1 Storage { get; set; } = new();
+}
+
+/// <summary>
+/// 存储策略1
+/// </summary>
+public class StorageConfig1
+{
+    [ConfigItem(DisplayName = "本地存储", Order = 1)]
+    public string Type { get; set; } = "Local";
+
+    [ConfigItem(DisplayName = "地址", Order = 2)]
+    public string Path { get; set; } = @"D:\MESData";
+
+    [ConfigItem(DisplayName = "最大文件大小", Order = 3)]
+    public int MaxFileSizeMB { get; set; } = 500;
 }

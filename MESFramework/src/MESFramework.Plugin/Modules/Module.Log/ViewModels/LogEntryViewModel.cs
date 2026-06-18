@@ -14,7 +14,7 @@ public class LogEntryViewModel
         "INFO" => new SolidColorBrush(Color.FromRgb(37, 99, 235)),
         "WARN" => new SolidColorBrush(Color.FromRgb(217, 119, 6)),
         "ERROR" => new SolidColorBrush(Color.FromRgb(220, 38, 38)),
-        "FATAL" => new SolidColorBrush(Color.FromRgb(220, 38, 38)),
+        "FATAL" => new SolidColorBrush(Color.FromRgb(127, 29, 29)),
         _ => new SolidColorBrush(Color.FromRgb(100, 116, 139))
     };
 }

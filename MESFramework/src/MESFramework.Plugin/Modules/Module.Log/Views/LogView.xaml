@@ -9,7 +9,20 @@
 
         <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="12,6">
             <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
                 <TextBlock Text="系统事件" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Content="打开日志路径"
+                        Command="{Binding OpenLogPathCommand}"
+                        Foreground="{StaticResource TextSecondaryBrush}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        FontSize="11"
+                        Cursor="Hand"
+                        Padding="8,4" />
             </Grid>
         </Border>
 

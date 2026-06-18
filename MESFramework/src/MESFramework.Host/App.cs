@@ -24,6 +24,7 @@ public class App : FrameworkBootstrapper
         taskManager.RegisterTask(new DeviceHeartbeatTask(logService));
         taskManager.RegisterTask(new DataCollectionTask(logService, configService));
         taskManager.RegisterTask(new ProductInspectionTask(logService));
+        taskManager.RegisterTask(new TestTask(logService));
     }
 
     protected override void RegisterViews(INavigationService navService, IContainerProvider container)

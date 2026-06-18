@@ -76,16 +76,29 @@ public abstract class FrameworkBootstrapper : PrismApplication
         RegisterViews(_navService, Container);
         ApplyNavigationOrder();
         RegisterTasks(taskManager, logService);
+        _ = Task.Run(() => InitializeTasksAsync(taskManager, logService));
 
         logService.Info($"系统初始化完成，导航项: {_navService.Items.Count}，任务: {taskManager.Tasks.Count}");
     }
 
+    private static async Task InitializeTasksAsync(ITaskManager taskManager, ILogService logService)
+    {
+        try
+        {
+            await taskManager.InitializeAllAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            logService.Error($"任务初始化失败: {ex.Message}", ex);
+        }
+    }
+
     private void RegisterBuiltinNavigation()
     {
-        _navService.AddItem("视觉界面", "VisionView", "\U0001F441");
-        _navService.AddItem("任务界面", "TaskView", "\u2699");
-        _navService.AddItem("系统事件", "SystemLogView", "\U0001F4CB");
-        _navService.AddItem("生产界面", "ProductionView", "\U0001F4CA");
+        _navService.AddItem("\u89c6\u89c9\u754c\u9762", "VisionView", "\uE890");
+        _navService.AddItem("\u4efb\u52a1\u754c\u9762", "TaskView", "\uE8FD");
+        _navService.AddItem("\u7cfb\u7edf\u4e8b\u4ef6", "SystemLogView", "\uE8A5");
+        _navService.AddItem("\u751f\u4ea7\u754c\u9762", "ProductionView", "\uE9D2");
     }
 
     private void ApplyNavigationOrder()

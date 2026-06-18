@@ -4,7 +4,7 @@ using MESFramework.Core.Interfaces;
 namespace MESFramework.Host.Models;
 
 /// <summary>
-/// ??????PLC/Modbus ?????
+/// 通讯设置（可扩展配置节）
 /// </summary>
 public class CommunicationSettings : ConfigSectionBase
 {

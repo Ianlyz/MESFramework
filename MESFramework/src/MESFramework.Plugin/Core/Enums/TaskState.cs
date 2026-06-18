@@ -14,5 +14,13 @@ public enum TaskState
     /// <summary>已完成</summary>
     Completed = 3,
     /// <summary>出错</summary>
-    Error = 4
+    Error = 4,
+    /// <summary>初始化中</summary>
+    Initializing = 5,
+    /// <summary>初始化失败</summary>
+    InitializationFailed = 6,
+    /// <summary>致命错误</summary>
+    Fatal = 7,
+    /// <summary>已失效</summary>
+    Invalid = 8
 }

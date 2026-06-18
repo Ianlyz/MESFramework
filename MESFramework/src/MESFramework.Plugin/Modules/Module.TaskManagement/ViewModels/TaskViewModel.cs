@@ -77,21 +77,29 @@ public class TaskItemViewModel : BindableBase
 
     public string StateText => _state switch
     {
-        TaskState.Idle => "空闲",
+        TaskState.Initializing => "初始化中",
+        TaskState.Idle => "就绪",
         TaskState.Running => "运行中",
         TaskState.Paused => "已暂停",
         TaskState.Completed => "已完成",
+        TaskState.InitializationFailed => "初始化失败",
         TaskState.Error => "错误",
+        TaskState.Fatal => "致命错误",
+        TaskState.Invalid => "已失效",
         _ => "未知"
     };
 
     public Brush StateColor => _state switch
     {
-        TaskState.Idle => Brushes.Gray,
-        TaskState.Running => new SolidColorBrush(Color.FromRgb(76, 175, 80)),
+        TaskState.Initializing => new SolidColorBrush(Color.FromRgb(6, 182, 212)),
+        TaskState.Idle => new SolidColorBrush(Color.FromRgb(37, 99, 235)),
+        TaskState.Running => new SolidColorBrush(Color.FromRgb(34, 197, 94)),
         TaskState.Paused => new SolidColorBrush(Color.FromRgb(255, 167, 38)),
-        TaskState.Completed => new SolidColorBrush(Color.FromRgb(66, 165, 245)),
+        TaskState.Completed => new SolidColorBrush(Color.FromRgb(244, 114, 182)),
+        TaskState.InitializationFailed => new SolidColorBrush(Color.FromRgb(153, 27, 27)),
         TaskState.Error => new SolidColorBrush(Color.FromRgb(239, 83, 80)),
+        TaskState.Fatal => new SolidColorBrush(Color.FromRgb(127, 29, 29)),
+        TaskState.Invalid => new SolidColorBrush(Color.FromRgb(107, 114, 128)),
         _ => Brushes.Gray
     };
 
